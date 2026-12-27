@@ -1,3 +1,5 @@
+import { studio, playClip, stopVoice, rankVoice } from "./coach.js";
+import { script } from "./cues.js";
 import {
   equipment,
   locations,
@@ -104,6 +106,7 @@ let db,
   animation = 0,
   toastId,
   voices = [],
+  previewCue = "intro",
   ready = false,
   summary = null,
   busy = false,
@@ -141,6 +144,7 @@ function persist() {
   });
 }
 function close() {
+  if ($("#rate") || focusMove) stopVoice();
   stopCamera();
   cancelAnimationFrame(animation);
   animation = 0;
@@ -359,6 +363,7 @@ async function start() {
     draft: ["", "", ""],
     restEnd: null,
   };
+  coach("warm", true);
   await persist();
   nav(0);
 }
@@ -394,6 +399,7 @@ function workout(a) {
     return (
       bar +
       `<div class="columns workout"><section class="timer"><h1>${warm ? "Warm up" : "Cool down"}</h1><div class="bigtime" id="partTime"></div><p>${warm ? "เดินช้าแล้วค่อยเพิ่มความเร็ว 3 นาที หมุนไหล่และซ้อมย่อตัวเปล่าอีก 2 นาที" : "เดินช้าลงทีละน้อย 5 นาที ปล่อยแขนตามสบาย หายใจต่อเนื่อง"}</p>
+ ${btn("speak:" + a.part, icon(db.voice.muted ? "volume-x" : "volume-2") + " ฟังโค้ช", "link")}
  ${btn(warm ? "ready" : "complete", warm ? "เริ่มเซ็ตแรก" : "บันทึกและจบ", "primary wide")}${btn(warm ? "ready" : "complete", "ข้าม" + (warm ? "วอร์มอัป" : "คูลดาวน์"), "flat wide")}</section>
  <section>${section(warm ? "รายการฝึก" : "เซ็ตที่บันทึก")}${warm ? a.list.map((k, j) => moveRow(k, j)).join("") : logDetails(a)}<p>${stopInfo}</p></section></div>` +
       foot
@@ -417,7 +423,7 @@ function workout(a) {
  ${section("เซ็ต " + (count(a) + 1) + " / " + plan.sets, btn("speak:" + id, icon(db.voice.muted ? "volume-x" : "volume-2") + " โค้ช", "link"))}
  <p>เป้า ${plan.reps} ครั้ง${both(id) ? " ต่อข้าง · ทำครบทั้งสองข้างแล้วบันทึกครั้งเดียว" : ""} · เหลือแรง ${plan.rir} ครั้ง</p>
  ${prev ? "<small>ครั้งก่อน " + prev.reps + " ครั้ง × " + prev.kg + " กก. · RIR " + prev.rir + "</small>" : ""}
- <form id="setForm"><div class="fields">${input("reps", "ครั้ง", a.draft[0], 1, 999, 1, true)}${input("kg", "กก.", a.draft[1], 0, 500, "any", true)}${input("rir", "RIR", a.draft[2], 0, 10, 1, true)}</div>
+ <form id="setForm"><div class="fields">${input("reps", "ครั้ง", a.draft[0], 1, 999, 1, true)}${input("kg", "กก.", a.draft[1], 0, 500, 0.01, true)}${input("rir", "RIR", a.draft[2], 0, 10, 1, true)}</div>
  <small>${id === "barcurl" ? "กรอกน้ำหนักรวมบาร์และแผ่นทั้งสองข้าง" : id === "assisted" ? "ใช้ขาช่วย เท้าติดพื้นตลอด · กรอก 0 กก." : "ใช้น้ำหนักตัวกรอก 0 กก. · ดัมบ์เบลกรอกต่อข้าง"}<br>RIR คือจำนวนครั้งที่คาดว่ายังทำต่อได้ด้วยฟอร์มที่ดี</small>
  <button class="primary wide">${icon("check")} บันทึกเซ็ต</button></form>
  <div class="row between">${btn("swap", "เปลี่ยนท่า", "flat")}${btn("skip", "ข้ามท่านี้ " + icon("skip-forward"), "flat")}</div>
@@ -454,7 +460,7 @@ async function advance(skip = false) {
   }
   await persist();
   nav(0);
-  if (a.part === "sets") coach(a.list[a.index], true);
+  coach(a.part === "sets" ? a.list[a.index] : "cool", true);
 }
 async function addSet() {
   const a = db.active;
@@ -462,8 +468,9 @@ async function addSet() {
   const [reps, kg, rir] = ["reps", "kg", "rir"].map((x) =>
     Number($("#" + x).value),
   );
+  stopVoice();
   a.sets.push({ id: a.list[a.index], index: a.index, reps, kg, rir });
-  a.draft = [String(reps), String(kg), ""];
+  a.draft = [String(reps), String(Math.round(kg * 100) / 100), ""];
   const plan = dose(a.week, a.easy);
   if (a.index === 4 && count(a) >= plan.sets) await advance();
   else {
@@ -627,46 +634,59 @@ function voiceList() {
       ? speechSynthesis
           .getVoices()
           .filter((v) => v.localService && /^en(-|_|$)/i.test(v.lang))
+          .sort((a, b) => rankVoice(a) - rankVoice(b))
       : [];
   } catch {
     return [];
   }
 }
-function voiceOptions() {
+// Browsers can expose an empty list on first use, then deliver voices asynchronously.
+function refreshVoices() {
+  if (!dialog.open || !$("#chosen") || voices.length) return;
   voices = voiceList();
-  const v = db.voice;
+  if (!voices.length) return;
+  const selector = $("#chosen");
+  for (const [i, x] of voices.entries()) {
+    selector.add(new Option("TTS · " + x.name + " · " + x.lang, String(i)));
+  }
+  $("#ttsNote").textContent =
+    "US Coach เป็นคลิปเสียงที่สร้างไว้ในแอป ส่วน TTS ใช้เสียงที่ติดตั้งบนเครื่อง";
+  $('[data-do="retryTTS"]')?.remove();
+}
+window.speechSynthesis?.addEventListener?.("voiceschanged", refreshVoices);
+function voiceOptions(id = "intro") {
+  previewCue = id;
+  voices = voiceList();
+  if (!voices.length && window.speechSynthesis) setTimeout(refreshVoices, 1000);
+  const v = db.voice,
+    selected = voices.findIndex((x) => x.voiceURI === v.name);
+  const picks = [
+    [studio, "US Coach · เสียงชายอเมริกัน"],
+    ...voices.map((x, i) => [i, "TTS · " + x.name + " · " + x.lang]),
+  ];
   modal(
     "English coach",
-    `<p>เลือกเสียงอังกฤษในเครื่องเพื่อฟังคำแนะนำเมื่อเริ่มท่าหรือเซ็ต ใช้เฉพาะประโยคฝึกสำเร็จรูป</p>
- ${
-   voices.length
-     ? select(
-         "chosen",
-         "เสียง",
-         voices.map((x, i) => [i, x.name + " · " + x.lang]),
-         Math.max(
-           0,
-           voices.findIndex((x) => x.voiceURI === v.name),
-         ),
-       )
-     : '<p class="accent">ไม่มีเสียงอังกฤษในเครื่องที่ใช้ได้ หรือเบราว์เซอร์ไม่รองรับ เปิดเสียงระบบแล้วลองตรวจอีกครั้ง</p>' +
-       btn("voice", "ตรวจอีกครั้ง")
- }
+    `
+ <div class="voiceTitle">${icon("volume-2")} US Coach</div>
+ <p>เสียงชายอเมริกันวัยหนุ่ม โทนหนักแน่น กระชับ มีคำแนะนำเฉพาะท่าและจังหวะหายใจ</p>
+ ${select("chosen", "เสียงโค้ช", picks, selected < 0 ? studio : selected)}
+ ${!voices.length ? '<small id="ttsNote">ไม่มีเสียงอังกฤษในเครื่องผ่าน TTS หรือเบราว์เซอร์ไม่รองรับ ยังใช้คลิป US Coach ได้</small>' + btn("retryTTS", "ตรวจ TTS อีกครั้ง", "flat") : "<small>US Coach เป็นคลิปเสียงที่สร้างไว้ในแอป ส่วน TTS ใช้เสียงที่ติดตั้งบนเครื่อง</small>"}
  ${select(
    "rate",
    "ความเร็ว",
    [0.6, 0.8, 0.9, 1, 1.1, 1.25, 1.5].map((r) => [r, r + "×"]),
    v.rate,
  )}
- ${toggle("muted", "ปิดเสียงโค้ช", v.muted || !voices.length)}
- <p>iOS อาจหยุดเสียงเมื่อล็อกจอ สลับแอป หรือยังไม่ได้แตะเล่น คุณยังอ่านคำแนะนำในคลังท่าได้</p>
- ${voices.length ? btn("testVoice", icon("volume-2") + " ทดลองฟัง", "wide") : ""}${btn("saveVoice", "บันทึก", "primary wide")}`,
+ <div class="row">${btn("testVoice", icon("play") + (previewCue === "intro" ? " ทดลองฟัง" : " ฟังคำแนะนำ"), "grow")}${btn("stopVoice", "หยุด", "compact")}</div>
+ ${toggle("coachEnabled", "เปิดเสียงโค้ชระหว่างฝึก", !v.muted)}
+ <small>iOS อาจหยุดเสียงเมื่อล็อกจอหรือสลับแอป ถ้าเสียงไม่เริ่มเอง ให้แตะปุ่มโค้ชในหน้าเซ็ต</small>
+ ${btn("saveVoice", "บันทึก", "primary wide")}`,
   );
 }
 function speak(voice, rate, text) {
   if (!voice) return toast("ไม่มีเสียงอังกฤษในเครื่อง");
   try {
-    speechSynthesis.cancel();
+    stopVoice();
     const u = new SpeechSynthesisUtterance(text);
     u.voice = voice;
     u.lang = voice.lang;
@@ -682,13 +702,21 @@ function speak(voice, rate, text) {
 }
 function coach(id, auto = false) {
   const v = db.voice;
-  const voice = voiceList().find((x) => x.voiceURI === v.name);
-  if (v.muted || !voice) {
-    if (!auto) voiceOptions();
-    else if (!v.muted) toast("ไม่พบเสียงที่เลือก ลองเลือกเสียงใหม่");
+  if (v.muted) {
+    if (!auto) voiceOptions(id);
     return;
   }
-  speak(voice, v.rate, exercises[id][0] + ". " + exercises[id][7]);
+  if (!v.name || v.name === studio) {
+    playClip(id, v.rate, toast);
+    return;
+  }
+  const voice = voiceList().find((x) => x.voiceURI === v.name);
+  if (!voice) {
+    if (!auto) voiceOptions(id);
+    else toast("ไม่พบเสียงที่เลือก ลองเลือกเสียงใหม่");
+    return;
+  }
+  speak(voice, v.rate, script[id]);
 }
 function recentChecks() {
   return db.checks
@@ -997,6 +1025,7 @@ document.addEventListener("submit", async (e) => {
     switch (e.target.id) {
       case "unlockForm":
         db = await unpack(lockedData, val("pass"), true);
+        if (!db.voice.muted && db.voice.name !== studio) voiceList();
         lockedData = null;
         today();
         render();
@@ -1272,7 +1301,7 @@ document.addEventListener("click", async (e) => {
         if (t.since) {
           t.elapsed = elapsed(t);
           t.since = null;
-          window.speechSynthesis?.cancel();
+          stopVoice();
         } else t.since = Date.now();
         await persist();
         render();
@@ -1321,10 +1350,12 @@ document.addEventListener("click", async (e) => {
         break;
       }
       case "swapTo":
+        stopVoice();
         a.list[a.index] = arg;
         changeExercise(a);
         await persist();
         nav(0);
+        coach(arg, true);
         break;
       case "safety":
         modal(
@@ -1339,7 +1370,7 @@ document.addEventListener("click", async (e) => {
         );
         break;
       case "complete":
-        window.speechSynthesis?.cancel();
+        stopVoice();
         await finish();
         break;
       case "filter":
@@ -1365,17 +1396,29 @@ document.addEventListener("click", async (e) => {
       case "voice":
         voiceOptions();
         break;
+      case "retryTTS":
+        refreshVoices();
+        if (!voices.length) toast("ยังไม่พบเสียงอังกฤษในเครื่อง ใช้ US Coach ได้");
+        break;
       case "testVoice":
-        speak(voices[number("chosen")], number("rate"), exercises.squat[7]);
+        if (val("chosen") === studio)
+          playClip(previewCue, number("rate"), toast);
+        else
+          speak(voices[number("chosen")], number("rate"), script[previewCue]);
+        break;
+      case "stopVoice":
+        stopVoice();
         break;
       case "saveVoice": {
-        const voice = voices.length ? voices[number("chosen")] : null;
         db.voice = {
-          name: voice?.voiceURI || "",
+          name:
+            val("chosen") === studio
+              ? studio
+              : voices[number("chosen")].voiceURI,
           rate: number("rate"),
-          muted: !voice || $("#muted").checked,
+          muted: !$("#coachEnabled").checked,
         };
-        window.speechSynthesis?.cancel();
+        stopVoice();
         await persist();
         close();
         render();
@@ -1483,6 +1526,7 @@ document.addEventListener("visibilitychange", () => {
   else tick();
 });
 window.addEventListener("pagehide", stopCamera);
+window.addEventListener("pagehide", stopVoice);
 setInterval(tick, 300);
 async function init() {
   try {
@@ -1493,6 +1537,7 @@ async function init() {
       return;
     }
     db = data ? await unpack(data) : fresh();
+    if (!db.voice.muted && db.voice.name !== studio) voiceList();
     today();
     if (!data) await persist();
     render();

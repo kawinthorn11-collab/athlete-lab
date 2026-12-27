@@ -53,6 +53,9 @@ with sync_playwright() as pw:
         for i in range(1, 5):
             click("nav:" + str(i))
             audit("tab" + str(i))
+        click("voice")
+        audit("coach")
+        click("close")
         click("profile")
         audit("profile")
         click("data")

@@ -15,3 +15,6 @@ node_modules/
 *.log
 __pycache__/
 .local/
+!docs/coach.json
+*.dat
+*.wav

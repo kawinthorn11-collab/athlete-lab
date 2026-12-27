@@ -123,7 +123,7 @@ export function fresh() {
       easy: false,
       onboard: false,
     },
-    voice: { name: "", rate: 1, muted: true },
+    voice: { name: "studio-us", rate: 1, muted: true },
     active: null,
     log: [],
     timer: null,

@@ -25,7 +25,18 @@ with TemporaryDirectory() as root, sync_playwright() as pw:
         p = b.new_page(
             is_mobile=True, has_touch=True, viewport={"width": 390, "height": 844}
         )
-        p.on("pageerror", lambda e: print("pageerror", str(e)))
+        errors = []
+        p.on("pageerror", lambda e: errors.append(str(e)))
+        p.add_init_script(
+            """
+            const play=HTMLMediaElement.prototype.play
+            HTMLMediaElement.prototype.play=function(){
+              this.addEventListener('playing',()=>document.body.dataset.played='yes',{once:true})
+              return play.call(this)
+            }
+            Object.defineProperty(window,'speechSynthesis',{value:undefined})
+        """
+        )
         p.goto(url, wait_until="networkidle")
         expect(p.locator(".connection")).to_contain_text("ออฟไลน์ได้", timeout=30000)
         print(
@@ -44,11 +55,19 @@ with TemporaryDirectory() as root, sync_playwright() as pw:
         else:
             raise AssertionError("server still running")
         p.reload(wait_until="networkidle", timeout=10000)
+        p.locator('[data-do="voice"]').first.click()
+        expect(p.locator("dialog")).to_contain_text("ไม่มีเสียงอังกฤษ")
+        p.locator('[data-do="testVoice"]').click()
+        expect(p.locator("body")).to_have_attribute("data-played", "yes")
+        p.locator('[data-do="close"]').click()
         p.locator('[data-do="day:0"]').click()
         p.locator('[data-do="start"]').click()
         p.locator('[data-do="begin"]').click()
         expect(p.locator("h1")).to_contain_text("Warm up")
         p.reload()
         expect(p.locator("h1")).to_contain_text("Warm up")
-        print("PASS offline reload + start + reload with HTTP server stopped")
+        assert not errors, errors
+        print(
+            "PASS offline reload + US Coach without TTS + start + reload with HTTP server stopped"
+        )
         b.close()

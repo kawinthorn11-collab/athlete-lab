@@ -1,3 +1,5 @@
+import { script } from "./src/cues.js";
+import { exercises } from "./src/training.js";
 import { build } from "esbuild";
 import {
   readdirSync,
@@ -84,6 +86,18 @@ write(
     "\nMediaPipe Tasks Vision and Pose Landmarker Lite\n" +
     read("vendor/Apache-2.0.txt", "utf8"),
 );
+const studioClips = Object.fromEntries(
+  readdirSync("assets/coach")
+    .filter((f) => f.endsWith(".mp3"))
+    .map((f) => [f.slice(0, -4), read("assets/coach/" + f).toString("base64")]),
+);
+const expected = [...Object.keys(exercises), "intro", "warm", "cool"];
+if (
+  Object.keys(studioClips).length !== expected.length ||
+  !expected.every((id) => studioClips[id] && script[id])
+)
+  throw Error("Missing a recorded or spoken coaching cue");
+write(out + "coach.json", JSON.stringify(studioClips));
 await build({
   entryPoints: ["src/app.js"],
   bundle: true,
