@@ -237,3 +237,46 @@ export function adjustment(entries) {
         : "ยังไม่มีสัญญาณหิวบ่อยหรือแรงตกซ้ำ คงปริมาณที่อิ่มสบาย ไม่ต้องลดอาหารตามตัวเลขบนตาชั่ง")
   );
 }
+
+// Estimated ranges per recipe, aligned to food[] order. These are illustrative
+// kitchen portions, not a calorimeter, a target, or values for a particular shop.
+export const kcal=[
+ [390,500],[350,510],[410,560],[290,420],[500,740],[420,610],[590,760],
+ [490,700],[300,480],[440,680],[320,510],[450,650],[500,690],[390,540],
+ [440,620],[380,540],[410,610],[450,660],[480,670],[430,610],[510,710],
+ [140,240],[140,250],[130,200],[150,240],[230,340],[170,250],[240,380]
+];
+export function mealValue({id,portions=1,extraOil=0,extraRice=0,extraEgg=0,extraMilk=0,boost,labelKcal,labelProtein}){
+ if(boost!=null){
+  const [,,,lo,hi,g]=extras[boost];
+  return {low:Math.round(lo*portions),high:Math.round(hi*portions),protein:Math.round(g*portions*10)/10};
+ }
+ if(labelKcal!=null)return {low:labelKcal,high:labelKcal,protein:labelProtein};
+ const add=extraRice*1.3+extraOil*40+extraEgg*75+extraMilk*.61;
+ return {low:Math.round(kcal[id][0]*portions+add),high:Math.round(kcal[id][1]*portions+add),
+ protein:Math.round((food[id][2]*portions+extraRice*.026+extraEgg*6.3+extraMilk*.032)*10)/10};
+}
+export function consumedToday(meals){
+ return meals.map(mealValue).reduce((sum,m)=>({low:sum.low+m.low,high:sum.high+m.high,protein:Math.round((sum.protein+m.protein)*10)/10}),{low:0,high:0,protein:0})
+}
+
+// Additions can be spread across meals. Amounts and THB are illustrative.
+export const extras=[
+ ["ข้าวเพิ่มกับกล้วยและถั่ว","ข้าวสวยสุก 200 ก. แบ่งกลางวันและเย็น กล้วยหอม 1 ลูก ถั่วลิสงอบ 15 ก.","ซื้อข้าวสารหุงเอง ใช้กล้วยน้ำว้าตามฤดู",440,485,10,15,30],
+ ["สมูทตีกล้วยข้าวโอ๊ต","กล้วยหอม 1 ลูก ข้าวโอ๊ตแห้ง 40 ก. เนยถั่ว 15 ก. น้ำเปล่าหรือน้ำแข็ง และข้าวสวยสุกเพิ่มกับมื้อหลัก 100 ก.","ใช้ถั่วบดเอง กินโอ๊ตกับกล้วยได้ถ้าไม่มีเครื่องปั่น",445,510,13,22,40],
+ ["ข้าวเหนียว มะม่วง และถั่ว","ข้าวเหนียวสุกไม่มูน 150 ก. มะม่วงสุก 150 ก. ถั่วลิสงอบ 20 ก.","ใช้มะม่วงตามฤดูหรือกล้วยแทน",430,505,11,20,38],
+ ["ข้าวสวย อะโวคาโด และผลไม้","ข้าวสวยสุก 200 ก. อะโวคาโด 80 ก. กล้วยหอม 1 ลูก แยกกินได้สองมื้อ","ใช้ถั่วลิสงแทนอะโวคาโดเมื่อราคาแพง ปริมาณโปรตีนจะเปลี่ยน",450,525,8,25,50],
+ ["มันหวานอบกับถั่วกล้วย","มันหวานสุก 250 ก. ถั่วลิสงอบ 25 ก. กล้วยหอม 1 ลูก","ซื้อมันเทศที่ตลาดแล้วนึ่งเอง",430,510,11,20,40],
+ ["ข้าวเพิ่ม ข้าวโพด และถั่ว","ข้าวสวยสุกเพิ่ม 150 ก. ข้าวโพดต้มเป็นเมล็ด 150 ก. ถั่วลิสงอบ 20 ก.","เปลี่ยนข้าวโพดเป็นมันนึ่งตามฤดู",420,500,14,18,35],
+ ["นมปั่นกล้วยเนยถั่ว","นมจืด 250 มล. กล้วยหอมสุก 1 ลูก เนยถั่ว 20 ก. ข้าวโอ๊ตแห้ง 30 ก.","ใช้ถั่วบดเองและนมกล่องที่มีโปรโมชัน",440,525,18,28,55],
+];
+export const mealName=m=>m.boost!=null?extras[m.boost][0]:m.labelKcal!=null?"มื้อจากฉลาก / ที่ทราบค่า":food[m.id][0];
+export function planned(day,bulk){
+ const menu=menus[day],sum=totals(menu);
+ const items=menu.map(id=>({id}));
+ if(bulk){
+   items.push({boost:day});
+   sum.min+=extras[day][6];sum.max+=extras[day][7]
+ }
+ return {...sum,...consumedToday(items)}
+}

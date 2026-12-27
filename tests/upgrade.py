@@ -66,6 +66,8 @@ with TemporaryDirectory() as root, sync_playwright() as pw:
         landing = c.new_page()
         p.close()
         p = landing
+        # A page opened in the same instant can hang in Chromium while the workers swap (7 of 40 runs).
+        p.wait_for_timeout(1500)
         p.goto(url, wait_until="domcontentloaded", timeout=65000)
         expect(p.locator("h1")).to_have_text("Paused")
         click("voice")

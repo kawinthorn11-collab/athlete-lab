@@ -45,7 +45,7 @@ with sync_playwright() as pw:
         p.locator('[data-do="scan"]').click()
         p.locator('[data-do="camera"]').click()
         if positive:
-            expect(p.locator("#angle")).to_contain_text("มุมเข่าโดยประมาณ", timeout=20000)
+            expect(p.locator("#angle")).to_contain_text("จับจากสะโพก", timeout=20000)
             assert p.evaluate(
                 """()=>{
               const canvas=document.querySelector(".camera canvas")
@@ -53,7 +53,7 @@ with sync_playwright() as pw:
             }"""
             )
         else:
-            expect(p.locator("#angle")).to_contain_text("ยังไม่เห็นขาชัด", timeout=20000)
+            expect(p.locator("#angle")).to_contain_text("ยังไม่เห็นตัวคน", timeout=20000)
         assert p.evaluate(
             """()=>{window.testTrack=document.querySelector('video').srcObject.getVideoTracks()[0];return window.testTrack.readyState==='live'}"""
         )
@@ -62,7 +62,7 @@ with sync_playwright() as pw:
     assert not errors and not outbound, (errors, outbound)
     print(
         "PASS offline WASM inference ×2,",
-        "detected leg and drew markers" if positive else "no-person fallback",
+        "detected a front view and drew markers" if positive else "no-person fallback",
         "camera track closed, no external requests",
     )
     b.close()

@@ -1,4 +1,6 @@
+import {prompts} from "./extra-cues.js";
 export const script = {
+  ...prompts,
   squat:
     "Goblet squat. Keep that weight close. Breathe in on the way down. Breathe out, drive up.",
   floor:

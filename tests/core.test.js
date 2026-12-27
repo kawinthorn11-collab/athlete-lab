@@ -135,7 +135,7 @@ import { script } from "../src/cues.js";
 test("a breathing cue and a unique clip for every exercise", async () => {
   const fs = await import("node:fs/promises");
   const clips = new Set();
-  for (const id of [...Object.keys(exercises), "intro", "warm", "cool"]) {
+  for (const id of Object.keys(script)) {
     assert.ok(script[id]);
     if (exercises[id]) {
       assert.match(script[id], /inhale|breathe in/i);
@@ -147,7 +147,7 @@ test("a breathing cue and a unique clip for every exercise", async () => {
     assert.ok(bytes.length > 1024);
     clips.add(bytes.toString("base64"));
   }
-  assert.equal(clips.size, 24);
+  assert.equal(clips.size, 88);
 });
 test("exercise geometry keeps forearms intact, feet planted and joints in view", () => {
   const length = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -178,9 +178,14 @@ test("exercise geometry keeps forearms intact, feet planted and joints in view",
           id,
         );
       }
-      if (!["raise", "seated"].includes(id))
+      if (!["raise", "seated", "bird", "step"].includes(id))
         assert.deepEqual(pose[4], start[4]);
-      if (["wall", "assisted", "kneePush"].includes(id))
+      if(id==="step"){
+        assert.ok(pose[9][0]-pose[4][0]>=49);
+        assert.ok(pose[9][1]===134||pose[4][1]===134);
+        assert.ok(n<50?pose[4][0]===60:pose[9][0]===146)
+      }
+      if (["wall", "assisted", "kneePush","pushup"].includes(id))
         assert.deepEqual(pose[7], start[7]);
       if (["squat", "air", "hinge", "freehinge"].includes(id))
         assert.ok(Math.abs(length(pose[2], pose[3]) - 28.65) < 0.15);

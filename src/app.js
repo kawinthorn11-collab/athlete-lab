@@ -1,4 +1,17 @@
-import { studio, playClip, stopVoice, rankVoice } from "./coach.js";
+import {summarizePulse,aroundSet,samplesBetween,addCycle,unlockTone,releaseTone,repFeedback} from "./sensors.js";
+import {review,nextReview,target,bodyWeights,isAdult,showBulk} from "./bulk.js";
+import {healthInfo,mergeHealth,recentDays,average,healthPlot} from "./health.js";
+import {phoneView,outbox,restLink,addBeats} from "./live.js";
+import {mealName,extras,planned} from "./food.js";
+import {recognize,dishTag,hints} from "./vision-match.js";
+import {kcal,mealValue,consumedToday} from "./food.js";
+import {categories,views} from "./extra-moves.js";
+import {available} from "./training.js";
+import {progressFor,loadType,loadAdvice,loadLabel,weightNote,roundKg} from "./weights.js";
+import {scanGuide,tracks} from "./pose.js";
+import {reviewReps,tempo} from "./form.js";
+import {platePic,cover,shot,example,referenceIds} from "./gallery.js";
+import { studio, playClip, stopVoice, keepAwake, rankVoice } from "./coach.js";
 import { script } from "./cues.js";
 import {
   equipment,
@@ -18,7 +31,7 @@ import {
   stopInfo,
 } from "./training.js";
 import { figure, draw } from "./figures.js";
-import { food, menus, slots, totals, adjustment } from "./food.js";
+import { food, menus, slots, adjustment } from "./food.js";
 import {
   open,
   fresh,
@@ -32,6 +45,7 @@ import {
   offset,
   dayKey,
   parseHR,
+  parseHealth,
   hr,
 } from "./store.js";
 import { startCamera, stopCamera } from "./camera.js";
@@ -114,6 +128,8 @@ let db,
   foodTab = 0,
   libraryFilter = "all",
   previewHR = null,
+  healthSpan = 7,
+  previewHealth = null,
   backup = null;
 const current = () =>
   Math.min(
@@ -144,8 +160,9 @@ function persist() {
   });
 }
 function close() {
-  if ($("#rate") || focusMove) stopVoice();
-  stopCamera();
+  if ($("#rate") || focusMove || $("#startCoach") || scanning) stopVoice();
+  stopCamera();releaseTone();
+  scanning = null;
   cancelAnimationFrame(animation);
   animation = 0;
   focusMove = "";
@@ -186,6 +203,7 @@ function nav(n, top = true) {
   }
 }
 function render() {
+  queueMicrotask(syncLock);
   if (!db) return;
   const running = db.active || db.timer;
   $("#tools").innerHTML =
@@ -200,6 +218,7 @@ function render() {
           "return",
         )
       : "") + [home, program, library, nutrition, stats][page]();
+  refreshWeight();
   tick();
 }
 function dayStrip() {
@@ -274,7 +293,7 @@ function home() {
   const mins = plan.sets === 1 ? 25 : plan.sets === 2 ? 40 : 55;
   const n = db.log.filter(
     (x) =>
-      x.sets.length &&
+      x.kind!=="Q" && x.sets.length &&
       offset(weekDate(), dateAt(x.end)) >= 0 &&
       offset(weekDate(), dateAt(x.end)) < 7,
   ).length;
@@ -283,12 +302,13 @@ function home() {
     dayStrip() +
     locationSelector() +
     `<div class="dashboard"><div class="feature"><section class="hero">
- <img src="./drive.png" alt="" fetchpriority="high">
+ ${cover(k,db.profile.place,w)==="drive"?'<img src="./drive.png" alt="" fetchpriority="high">':shot(cover(k,db.profile.place,w),"cover")}
  <div class="heroContent"><div class="session"><i></i>${selected} · ${list ? "เวทเทรนนิ่ง" : isRest ? "ฟื้นฟู" : "คาร์ดิโอ"}</div>
  <h1 class="${line1.length > 4 ? "long" : ""}">${line1}<br>${line2}</h1>
  <div class="meta">${list ? icon("clock-3") + " ~" + mins + " นาที " + icon("dumbbell") + " " + list.length + " ท่า" : isRest ? "พักเต็มวัน" : icon("clock-3") + [" 10–15 นาที", " 15–20 นาที", " 16–24 นาที"][phase]}</div>
  </div><div class="heroBottom">${btn(list ? "start" : isRest ? "checkin" : "cardio:" + k, icon(isRest ? "activity" : "play") + (list ? "เริ่มฝึก" : isRest ? "เช็กความพร้อม" : "เริ่มจับเวลา") + icon("arrow-right"), "primary launch")}</div>
  </section>
+ ${sensorBar()}
  <div class="progressLine"><div class="row between"><span>เฟส 0${phase + 1} &nbsp; / &nbsp; ${phases[phase][1]}</span>${btn("nav:1", "ดูแผน " + icon("arrow-up-right"), "link")}</div><div class="ticks" aria-hidden="true">${Array.from({ length: 12 }, (_, i) => `<i class="${i < w ? "lit" : ""}"></i>`).join("")}</div><small>สัปดาห์ที่ ${w} จาก 12 &nbsp; · &nbsp; ฝึกเวทแล้ว ${n} / ${target} ครั้ง</small></div>
  ${!db.profile.onboard ? btn("profile", icon("sliders-horizontal") + " ตั้งค่าสัปดาห์แรกและระดับการฝึก " + icon("chevron-right"), "flat wide") : ""}
  </div>
@@ -341,10 +361,15 @@ function program() {
  ${db.profile.place === "home" ? homeKit() : gym}<p>${stopInfo}</p></section></div>`
   );
 }
-async function start() {
-  const kind = currentKind(),
+async function start(solo) {
+  const kind = solo?"Q":currentKind(),
     { place, gear } = db.profile;
-  if (db.active || db.timer || !series[kind]) return;
+  if(db.active||db.timer||(solo?!available(solo,place,gear):!series[kind]))return;
+  if ($("#startCoach")) {
+    db.voice.muted=!$("#startCoach").checked;
+    if(!db.voice.muted&&!db.voice.name)db.voice.name=studio;
+    db.voice.awake=$("#startAwake").checked;
+  }
   const now = Date.now();
   db.active = {
     kind,
@@ -358,18 +383,90 @@ async function start() {
     part: "warm",
     phaseAt: 0,
     index: 0,
-    list: sessionList(kind, place, gear),
+    list: solo?[solo]:sessionList(kind, place, gear),
     sets: [],
     draft: ["", "", ""],
     restEnd: null,
   };
+  close();
   coach("warm", true);
+  syncLock();
   await persist();
   nav(0);
 }
 const count = (a) => a.sets.filter((x) => x.index === a.index).length;
+function syncLock(){
+ return keepAwake(db?.voice.awake && (db.active||db.timer)?.since);
+}
+function sensorBar(run){
+ const s=run&&samplesBetween(db.pulse,run.start,Date.now()).at(-1);
+ return `<div class="sensorsStrip">
+ ${btn("sensors",icon("heart-pulse")+" เซ็นเซอร์ / AirPods","link")}
+ ${run?btn("manual",s?`${s.bpm} BPM · ${s.source} ${smallTime(s.at)}`:icon("plus")+" บันทึก BPM","flat"):btn("nav:3",icon("flame")+(enabledBulk()?" Bulk":" อาหาร"),"flat")}</div>`;
+}
+function smallTime(time){
+ const d=new Date(time);
+ return [d.getHours(),d.getMinutes(),d.getSeconds()].map(pad).join(":");
+}
+function sensorHub(){
+ const a=db.active,t=a||db.timer;
+ const id=a?.part==="sets"&&!a.restEnd&&a.since?a.list[a.index]:null;
+ const last=db.pulse.at(-1),on=!db.voice.muted, available=!!(navigator.mediaDevices?.getUserMedia&&window.WebAssembly&&window.isSecureContext);
+ modal("เซ็นเซอร์ / AirPods",`<div class="sensorHub">
+ <div class="kicker">01 &nbsp; / &nbsp; AUDIO</div>
+ ${section("เสียงโค้ช",btn("voice",icon("settings-2")+" ตั้งค่า","link"))}
+ <strong>${db.voice.name===studio?"US Coach":"เสียง TTS ในเครื่อง"} · ${on?"เปิดอยู่":"ปิดอยู่"}</strong>
+ <p>เลือก AirPods ในศูนย์ควบคุมของ iPhone หรือเมนูเสียงบน Mac แล้วลองฟัง เว็บตรวจชื่อหูฟังที่ใช้อยู่ไม่ได้</p>
+ ${btn("previewStart",icon("play")+" ลองเสียงเตือน 10 วินาที","wide outline")}
+ <div class="kicker">02 &nbsp; / &nbsp; HEART RATE</div>
+ <h3>AirPods Pro 3</h3>
+ <div class="macro"><strong>${last?.bpm??"—"}</strong> BPM · ${last?.source??"unavailable"}</div>
+ <small>${last?"บันทึกล่าสุด "+sampleTime(last.at):"ยังไม่มีข้อมูล"} · เว็บไม่มีสิทธิ์อ่านชีพจรสด</small>
+ <div class="row">${btn("manual","กรอก BPM","grow")}${btn("csv","นำเข้า CSV","grow")}</div>
+ ${btn("health",icon("upload")+" นำเข้าไฟล์จากแอป iPhone","wide")}
+ <details><summary>ดูชีพจรจริงบน iPhone</summary>
+ <ol><li>ใส่ AirPods Pro 3 ให้กระชับ ตรวจว่าเชื่อมกับ iPhone และเปิดเซ็นเซอร์หัวใจไว้</li>
+ <li>เปิด Fitness บน iPhone → การออกกำลังกาย เลือกกิจกรรมแล้วเริ่ม เมื่อเห็น BPM ค่อยจดพร้อมเวลา ถ้าขึ้นขีดให้ตรวจการสวมก่อน</li>
+ <li>สลับกลับมาฝึกที่นี่ เสียงและกล้องอาจหยุดเมื่อสลับแอป จบกิจกรรมใน Fitness แยกด้วย</li>
+ <li>ใช้ค่าที่วัดจริง หรือนำเข้า CSV หนึ่งครั้งฝึกจากแอปที่ส่งออกได้ ค่าจะเทียบตามเวลาในประวัติ</li></ol>
+ <small>เมื่อใช้ Apple Watch ร่วมด้วย ระบบอาจเลือกข้อมูลจากหลายอุปกรณ์ ไม่วัดการหายใจผ่านหูฟัง</small></details>
+ <div class="kicker">03 &nbsp; / &nbsp; MOTION</div>
+ <h3>กล้องวิเคราะห์ท่า</h3>
+ <p>${available?"เบราว์เซอร์มี API กล้อง · ตรวจสิทธิ์และโมเดลเมื่อแตะเปิด":"โหมดนับเอง · เบราว์เซอร์นี้ไม่รองรับกล้อง"} คำนวณมุม จังหวะ และรอบครบช่วง ${Object.keys(tracks).length} ท่าในเครื่อง</p>
+ ${id&&!tracks[id]?"<small>ท่าในเซ็ตนี้ให้นับเอง</small>":btn("toScan:"+(id||"air"),icon("scan-line")+" "+(id?"นับ "+exercises[id][0]:"ทดลองสแกนท่า"),"primary wide")}
+ ${t?`<small>${sessionPulseLabel(t)}</small>`:""}
+ </div>`);
+}
+function sessionPulseLabel(a) {
+ const stats=summarizePulse(samplesBetween(db.pulse,a.start,a.end??Date.now()));
+ return stats?`ช่วงฝึกนี้ · ${stats.n} ค่า · เฉลี่ย ${stats.avg} BPM`:"ไม่มีค่าชีพจรในช่วงฝึกนี้";
+}
+function setMeasurement(s){
+ if(!s.form)return "";
+ const m=s.form;
+ return `<small class="accent">กล้องนับ ${m.cycles} รอบ · เฉลี่ย ${(m.seconds/m.cycles).toFixed(1)} วินาที/รอบ · มุม${scanGuide[tracks[s.id]]?.[0]||"ข้อ"} ${m.minAngle}–${m.maxAngle}°</small>`;
+}
+function sessionMeasures(a){
+ const samples=samplesBetween(db.pulse,a.start,a.end??Date.now());
+ if(!samples.length)return '<small>ไม่มีค่าชีพจรในช่วงฝึกนี้</small>';
+ const info=summarizePulse(samples);
+ const rows=(a.sets||[]).map((s,i,all)=>{
+   if(!s.at)return "";
+   const {saved,later}=aroundSet(samples,s.at,all[i+1]?.at);
+   const tag=v=>v?`<b>${v.bpm} BPM</b><small>${v.source} · ${smallTime(v.at)}</small>`:"—";
+   return `<div class="pulsePair"><small>${i+1} · ${exercises[s.id][0]} · บันทึก ${smallTime(s.at)}</small>
+   <div><span>ตอนบันทึก</span>${tag(saved)}</div><div><span>หลัง ~1 นาที</span>${tag(later)}</div></div>`
+ }).join("");
+ return `<div class="sampleSummary"><b>${icon("heart-pulse")} ${info.n} ค่า · เฉลี่ย ${info.avg} BPM</b>
+ <small>ต่ำสุด ${info.min} · สูงสุด ${info.max} BPM · เฉพาะเวลาระหว่างเริ่มและจบ รวมช่วงหยุดชั่วคราว</small>
+ ${samples.length===1?`<small>${samples[0].source} · ${sampleTime(samples[0].at)}</small>`:""}
+ ${rows?`<details><summary>เทียบกับเวลาบันทึกเซ็ต</summary><small>ใช้ค่าล่าสุดไม่เกิน 30 วินาทีก่อนกดบันทึก และค่าใกล้ 60 วินาทีที่สุดในช่วง 50–70 วินาทีหลังบันทึก ก่อนบันทึกเซ็ตใหม่ ขีดคือไม่มีข้อมูล ไม่ใช้ตัดสินว่าฟื้นตัวแล้ว</small>${rows}</details>`:""}</div>`;
+}
+
 function activeHead(a) {
-  return `<div class="row between live"><div><strong>${titles[a.kind]} <small class="venue">${locations[a.place] || ""}</small></strong> <span id="elapsed"></span></div>${btn("pause", icon(a.since ? "pause" : "play") + (a.since ? "หยุดชั่วคราว" : "ฝึกต่อ"), "compact")}</div>`;
+  return `<div class="row between live"><div><strong>${titles[a.kind]} <small class="venue">${locations[a.place] || ""}</small></strong> <span id="elapsed"></span></div>${btn("pause", icon(a.since ? "pause" : "play") + (a.since ? "หยุดชั่วคราว" : "ฝึกต่อ"), "compact")}</div>
+ ${sensorBar(a)}${liveSlot()}
+ ${db.voice.awake && a.since ? '<small id="wakeState"></small>':""}`;
 }
 function workout(a) {
   const plan = dose(a.week, a.easy),
@@ -379,10 +476,6 @@ function workout(a) {
     sets = a.part === "sets",
     rest = a.restEnd !== null;
   const next = count(a) < plan.sets ? id : a.list[i + 1];
-  const prev = db.log
-    .flatMap((x) => x.sets)
-    .filter((x) => x.id === id)
-    .at(-1);
   const paused = a.since === null;
   const bar =
     activeHead(a) +
@@ -409,33 +502,42 @@ function workout(a) {
       bar +
       `<section class="timer"><h1>Rest</h1><div id="partTime" class="bigtime"></div>
  <p>บันทึกแล้ว ${a.sets.length} เซ็ต · ถัดไป</p><h2>${next ? exercises[next][0] : "Cool down"}</h2>
- ${next ? figure(next, 0) : ""}<div class="row">${btn("moreRest", "+ 30 วินาที", "grow")}${btn("next", "ข้ามเวลาพัก " + icon("skip-forward"), "primary grow")}</div></section>` +
+ ${next ? figure(next, 0) : ""}${setMeasurement(a.sets.at(-1))}${setReview&&setReview.at===a.sets.at(-1).at?reviewList(setReview.lines):""}${btn("editSet:"+(a.sets.length-1),"ตรวจเซ็ตล่าสุด · "+a.sets.at(-1).reps+" ครั้ง / RIR "+(a.sets.at(-1).rir??"—"),"flat wide")}<div class="row">${btn("moreRest", "+ 30 วินาที", "grow")}${btn("next", "ข้ามเวลาพัก " + icon("skip-forward"), "primary grow")}</div>
+ <div class="restCoach"><b id="breathCue" aria-hidden="true"></b><small>เข้าสบาย ๆ 4 วินาที ออกยาว 6 วินาที ไม่กลั้น ถ้าอึดอัดให้กลับไปหายใจตามปกติ</small>
+ <h3>Talk test · ลองพูดประโยคยาว ๆ</h3>
+ ${Object.entries(talkNames).map(([k, name]) => btn("restTalk:" + k, name, "wide outline")).join("")}
+ <small>${stopInfo}</small></div></section>` +
       foot
     );
   const [name, muscle, , , , inhale, exhale] = exercises[id];
   return (
     bar +
     `<div class="columns workout"><section class="movement">
- <span class="kicker">ท่า ${i + 1} / 5 &nbsp; · &nbsp; ${muscle}</span><h1>${name}</h1>
- ${btn("move:" + id, figure(id, 0) + figure(id, 1) + "<span>" + icon("play") + " ดูท่าและตัวเลือก</span>", "compare")}
+ <span class="kicker">ท่า ${i + 1} / ${a.list.length} &nbsp; · &nbsp; ${muscle}</span><h1>${name}</h1>
+ <div class="actionPair">${btn("move:" + id, figure(id, 0) + figure(id, 1) + "<span>" + icon("play") + " ดูท่าและตัวเลือก</span>", "compare")}
+ ${tracks[id]?btn("scan:"+id,icon("scan-line")+"<span>สแกน<br>นับครั้ง</span>","scanSet"):""}</div>
  <p>เข้าเมื่อ${inhale} · ออกเมื่อ${exhale} · ไม่กลั้นหายใจ</p>
  </section><section>
  ${section("เซ็ต " + (count(a) + 1) + " / " + plan.sets, btn("speak:" + id, icon(db.voice.muted ? "volume-x" : "volume-2") + " โค้ช", "link"))}
  <p>เป้า ${plan.reps} ครั้ง${both(id) ? " ต่อข้าง · ทำครบทั้งสองข้างแล้วบันทึกครั้งเดียว" : ""} · เหลือแรง ${plan.rir} ครั้ง</p>
- ${prev ? "<small>ครั้งก่อน " + prev.reps + " ครั้ง × " + prev.kg + " กก. · RIR " + prev.rir + "</small>" : ""}
  <form id="setForm"><div class="fields">${input("reps", "ครั้ง", a.draft[0], 1, 999, 1, true)}${input("kg", "กก.", a.draft[1], 0, 500, 0.01, true)}${input("rir", "RIR", a.draft[2], 0, 10, 1, true)}</div>
- <small>${id === "barcurl" ? "กรอกน้ำหนักรวมบาร์และแผ่นทั้งสองข้าง" : id === "assisted" ? "ใช้ขาช่วย เท้าติดพื้นตลอด · กรอก 0 กก." : "ใช้น้ำหนักตัวกรอก 0 กก. · ดัมบ์เบลกรอกต่อข้าง"}<br>RIR คือจำนวนครั้งที่คาดว่ายังทำต่อได้ด้วยฟอร์มที่ดี</small>
+ <small>RIR คือจำนวนครั้งที่ยังทำต่อได้ด้วยฟอร์มที่ดี</small>
+ ${loadType(id)!=="body"?toggle("formOK","เซ็ตนี้คุมท่าได้และไม่เจ็บ",!!a.formOK):""}
  <button class="primary wide">${icon("check")} บันทึกเซ็ต</button></form>
+ ${!tracks[id]?"<small>ท่านี้นับเอง · ดูจังหวะในภาพเคลื่อนไหว</small>":""}
+ ${weightBlock(id,a.week,a.easy,true)}
  <div class="row between">${btn("swap", "เปลี่ยนท่า", "flat")}${btn("skip", "ข้ามท่านี้ " + icon("skip-forward"), "flat")}</div>
  ${a.sets
    .filter((s) => s.index === i)
-   .map((s) => `<small>${s.reps} ครั้ง × ${s.kg} กก. · RIR ${s.rir}</small>`)
+   .map((s) => `<small>${s.reps} ครั้ง × ${s.kg} กก. · RIR ${s.rir??"—"}</small>`)
    .join("")}
  </section></div>` +
     foot
   );
 }
 function changeExercise(a) {
+  pendingReview=null;
+  delete a.measurement;delete a.formOK;
   const id = a.list[a.index];
   a.draft = [
     "",
@@ -445,12 +547,14 @@ function changeExercise(a) {
     "",
   ];
 }
-async function advance(skip = false) {
+async function advance(skip = false, automatic = false) {
   const a = db.active;
   if (!a || !a.since || a.part !== "sets") return;
-  a.restEnd = null;
+  const last = a.index, wasRest = a.restEnd!==null;
+  a.restEnd = a.warnedAt = null;
+  delete a.measurement;delete a.formOK;
   if (skip || count(a) >= dose(a.week, a.easy).sets) {
-    if (a.index === 4) {
+    if (a.index===a.list.length-1) {
       a.part = "cool";
       a.phaseAt = elapsed(a);
     } else {
@@ -458,23 +562,40 @@ async function advance(skip = false) {
       changeExercise(a);
     }
   }
+  const id=a.list[a.index];
+  const clips=a.part==="cool"?(skip?["cool"]:["done","cool"]):[
+    ...(wasRest&&!skip?["go"]:[]),
+    ...(last!==a.index?["next_"+id]:[]),id
+  ];
+  if(!automatic)nav(0);
+  else if(page===0)render();
+  coach(clips,true);
   await persist();
-  nav(0);
-  coach(a.part === "sets" ? a.list[a.index] : "cool", true);
 }
-async function addSet() {
+async function addSet(scanned=false) {
   const a = db.active;
   if (!a || !a.since || a.part !== "sets" || a.restEnd !== null) return;
   const [reps, kg, rir] = ["reps", "kg", "rir"].map((x) =>
     Number($("#" + x).value),
   );
   stopVoice();
-  a.sets.push({ id: a.list[a.index], index: a.index, reps, kg, rir });
+  const id=a.list[a.index];
+  if(!validWeight(id,kg))return toast("กรุณาตรวจน้ำหนัก");
+  keepBeats();
+  const form=a.measurement;
+  a.sets.push({id,index:a.index,reps,kg,rir:scanned?null:rir,checked:!scanned&&!!$("#formOK")?.checked,counted:scanned||!!form||!!pendingReview,
+     at:Date.now(),...(form?{form}:{}),...(loadType(id)==="bar"&&db.profile.barMass?{bar:db.profile.barMass}:{})});
+  setReview=pendingReview?{at:a.sets.at(-1).at,lines:pendingReview}:null;
+  pendingReview=null;
+  delete a.measurement;delete a.formOK;
   a.draft = [String(reps), String(Math.round(kg * 100) / 100), ""];
   const plan = dose(a.week, a.easy);
-  if (a.index === 4 && count(a) >= plan.sets) await advance();
+  if (a.index===a.list.length-1 && count(a) >= plan.sets) await advance();
   else {
     a.restEnd = elapsed(a) + plan.rest * 1000;
+    a.warnedAt=null;
+    const remaining=plan.sets-count(a);
+    coach(["rest"+plan.rest,remaining>0?(remaining===1?"same":"again"):"next_"+a.list[a.index+1]],true);
     await persist();
     nav(0);
   }
@@ -489,19 +610,22 @@ function tick() {
   if ($("#partTime"))
     $("#partTime").textContent = clock(Math.ceil(left / 1000) * 1000);
   if ($("#cardioTime")) $("#cardioTime").textContent = clock(t);
-  if (
-    !busy &&
-    a.since &&
-    a.restEnd != null &&
-    left <= 0 &&
-    !dialog.open &&
-    page === 0
-  )
-    advance();
+  if ($("#breathCue")) $("#breathCue").textContent = Math.floor(t / 1000) % 10 < 4 ? "หายใจเข้า" : "ผ่อนลมออก";
+  if (busy || !a.since || a.restEnd==null || document.hidden) return;
+  if(left<=0){
+    void advance(false,true);
+    return;
+  }
+  if(left<=10000 && a.warnedAt!==a.restEnd){
+    a.warnedAt=a.restEnd;
+    if(left>8800)coach("ten",true);
+    void persist();
+  }
 }
 async function finish() {
   const a = db.active;
   if (!a) return;
+  keepBeats();
   const { kind, week, easy, start, list, sets, place, gear } = a;
   summary = {
     kind,
@@ -529,7 +653,7 @@ function logDetails(a) {
         const sets = a.sets.filter((x) => x.index === i);
         return !sets.length
           ? ""
-          : `<div class="logged"><b>${exercises[id][0]}</b>${sets.map((s) => `<small>${s.reps} ครั้ง · ${s.kg} กก. · RIR ${s.rir}</small>`).join("")}</div>`;
+          : `<div class="logged"><b>${exercises[id][0]}</b>${sets.map((s) => `<small>${s.reps} ครั้ง · ${loadType(id)==="bar"&&!s.bar?s.kg+" กก. รวมบาร์":weightNote(id,s.kg,s.bar)} · RIR ${s.rir??"—"}${s.counted?" • สแกน":""}</small>${setMeasurement(s)}${a===db.active?btn("editSet:"+a.sets.indexOf(s),"แก้เซ็ต","flat"):""}`).join("")}</div>`;
       })
       .join("") || "<p>ยังไม่มีเซ็ต จึงไม่นับเป็นครั้งฝึก</p>"
   );
@@ -540,7 +664,7 @@ function summaryPage(a) {
       "Session recap",
       titles[a.kind] + " · " + locations[a.place] + " · " + when(a.end),
     ) +
-    `<div class="columns"><section><div class="bigtime">${clock(a.elapsed)}</div><h2>${a.sets.length} เซ็ต · ${sum(a.sets, (x) => x.reps)} ครั้งตามบันทึก</h2><p>ท่าสองข้างนับจำนวนครั้งต่อข้างเพียงครั้งเดียว</p>${btn("checkin", "บันทึกความเหนื่อย", "primary wide")}${btn("nav:0", "กลับหน้าหลัก", "wide flat")}</section><section>${logDetails(a)}</section></div>`
+    `<div class="columns"><section><div class="bigtime">${clock(a.elapsed)}</div><h2>${a.sets.length} เซ็ต · ${sum(a.sets, (x) => x.reps)} ครั้งตามบันทึก</h2><p>ท่าสองข้างนับจำนวนครั้งต่อข้างเพียงครั้งเดียว</p>${sessionMeasures(a)}${btn("sensors",icon("heart-pulse")+" เซ็นเซอร์ / AirPods","wide outline")}${btn("checkin", "บันทึกความเหนื่อย", "primary wide")}${btn("nav:0", "กลับหน้าหลัก", "wide flat")}</section><section>${logDetails(a)}</section></div>`
   );
 }
 function conditioningTips(k, n) {
@@ -555,38 +679,36 @@ function conditioning(a) {
   );
 }
 function library() {
-  const types = [
-    ["all", "ทั้งหมด"],
-    ["upper", "ช่วงบน"],
-    ["lower", "ช่วงล่าง"],
-    ["body", "น้ำหนักตัว"],
-    ["home", "ที่บ้าน"],
-  ];
-  const items = Object.keys(exercises).filter(
-    (id) =>
-      libraryFilter === "all" ||
-      (libraryFilter === "home"
-        ? ["A", "B", "U", "L"].some((k) =>
-            sessionList(k, "home", db.profile.gear).includes(id),
-          )
-        : libraryFilter === "body"
-          ? ["น้ำหนักตัว", "ผนังมั่นคง"].includes(exercises[id][2])
-          : [
-              "air",
-              "squat",
-              "split",
-              "raise",
-              "seated",
-              "bridge",
-              "hinge",
-              "freehinge",
-            ].includes(id) ===
-            (libraryFilter === "lower")),
-  );
-  return (
-    headline("Exercise lab", "แตะดูจังหวะฝึก เทคนิค การหายใจ และท่าทดแทน") +
-    `<div class="row between wraprow"><div class="segments">${types.map(([key, name]) => btn("filter:" + key, name, libraryFilter === key ? "active" : "")).join("")}</div>${btn("scan", icon("scan-line") + " เช็กแนวสควอต", "outline")}</div><div class="catalog">${items.map((id, i) => moveRow(id, i, exercises[id][1] + " / " + exercises[id][2])).join("")}</div>${db.profile.place === "home" ? homeKit() : gym}`
-  );
+ const types=[
+ ["all","ทั้งหมด","upper"],["scan","นับอัตโนมัติ","squat"],["upper","ช่วงบน","upper"],["lower","ช่วงล่าง","squat"],["push","ท่าดัน","press"],["pull","ท่าดึง","pull"],["core","แกนกลาง","core"],["mobility","เคลื่อนไหว","mobility"],["court","บาส","basketball"],["body","น้ำหนักตัว","walk"],["home","ที่บ้าน","home"],["bar","บาร์เบล","home"]];
+ const pick=types.find(([key])=>libraryFilter===key)||types[0];
+ const items=Object.keys(exercises).filter(id=>{
+ switch(pick[0]){
+  case "all":return true;
+  case "scan":return !!tracks[id];
+  case "home":return available(id,"home",db.profile.gear);
+  case "bar":return loadType(id)==="bar";
+  case "body":return ["น้ำหนักตัว","ผนังมั่นคง"].includes(exercises[id][2]);
+  case "upper":return [...categories.push,...categories.pull].includes(id);
+  default:return categories[pick[0]]?.includes(id)
+ }});
+ return `<div class="banner">${shot(pick[2])}<div><div class="kicker">${items.length} MOVES &nbsp; / &nbsp; ${pick[1]}</div><h1>Exercise lab</h1>${btn("scan",icon("scan-line")+" สแกนนับครั้ง","primary")}</div></div>
+ <div class="row between wraprow photoTools">${btn("image:sport",icon("camera")+" เทียบท่าจากรูป","flat")}${btn("showRef:squat","ดูภาพโค้ช JEV "+icon("arrow-up-right"),"link")}</div>
+ <div class="categoryList" role="group" aria-label="กรองท่า">${types.map(([key,name])=>btn("filter:"+key,name,libraryFilter===key?"active":"","aria-pressed="+(libraryFilter===key))).join("")}</div>
+ <label class="findMove">ค้นหาจากชื่อ กล้ามเนื้อ หรืออุปกรณ์<input type="search" id="find" autocomplete="off" placeholder="เช่น ก้น, Row, ดัมบ์เบล"></label>
+ <small>สัญลักษณ์ ${icon("scan-line")} ใช้กล้องนับได้ · เลือกท่าเพื่อดูเทคนิคหรือฝึกแยก</small>
+ <div class="catalog">${items.map((id,i)=>moveRow(id,i,exercises[id][1]+" / "+exercises[id][2]+(tracks[id]?" "+icon("scan-line"):""))).join("")}</div>
+ <p id="emptySearch" hidden>ไม่พบในหมวดนี้ ลองเปลี่ยนคำค้นหรือเลือกทั้งหมด</p>${db.profile.place==="home"?homeKit():gym}`
+}
+function showRef(key){
+ const ex=example(key);if(!ex)return;
+ modal("JEV / "+ex.name,`
+  <div class="refPhoto">${shot(key)}${ex.box}</div>
+  <div class="row refStrip">${Object.keys(referenceIds).map(k=>btn("showRef:"+k,shot(k)+(example(k)?.name||""),k===key?"selected":"")).join("")}</div>
+  <h3>${ex.angle} · ${ex.equipment}</h3>
+  <p>${ex.feet}${ex.box?" · กรอบสีเขียวคือบริเวณที่ JEV เลือกบนภาพตัวอย่าง":" · งดแสดงกรอบที่ไม่แน่ชัด"}</p>
+  <small>JEV 1.14 วิเคราะห์ภาพประกอบไว้ล่วงหน้าเพื่อช่วยเลือกมุมกล้อง การตีกรอบไม่ยืนยันฟอร์ม สำหรับการฝึกให้ดูภาพเคลื่อนไหวและคำแนะนำด้านล่าง</small>
+  ${btn("move:"+referenceIds[key],"เปิดท่าฝึกที่เกี่ยวข้อง · "+exercises[referenceIds[key]][0],"wide primary")}`)
 }
 function move(id) {
   const [name, muscle, equip, tech, error, inhale, exhale, , fallback] =
@@ -595,12 +717,14 @@ function move(id) {
   const alt = alternatives(id, place, gear)[0] || fallback;
   modal(
     name,
-    `<b class="accent">${muscle}</b><p>${equip}${["w", "reverse"].includes(id) ? " · ภาพมองจากด้านบน" : id === "assisted" ? " · ภาพด้านหน้า" : " · ภาพด้านข้าง"}</p>
+    `<b class="accent">${muscle}</b><p>${equip}${views.top.includes(id) ? " · ภาพมองจากด้านบน" : views.front.includes(id) ? " · ภาพด้านหน้า" : " · ภาพด้านข้าง"}</p>
  <div class="demo">${figure(id, 0)}<output id="breath"></output></div>
  <div class="row"><button id="playDemo" aria-label="เล่นหรือหยุดภาพ" data-do="demo" class="square">${icon("play")}</button><input type="range" id="frame" aria-label="จังหวะท่า" min="0" max="100" value="0">${ico("speak:" + id, "volume-2", "ฟังโค้ชภาษาอังกฤษ")}</div>
  <p>${tech}</p><b>หายใจเข้าเมื่อ${inhale} ออกเมื่อ${exhale}</b><p>ไม่กลั้นหายใจ · ระวัง${error}</p>
  ${btn("move:" + alt, "ทางเลือก · " + exercises[alt][0] + " " + icon("chevron-right"), "wide")}
- ${["squat", "air"].includes(id) ? btn("scan", icon("scan-line") + " เช็กแนวเข่า", "flat wide") : ""}`,
+ ${tracks[id] ? btn("scan:"+id, icon("scan-line") + " สแกนนับครั้งและเช็กแนว", "outline wide") : "<small>ท่านี้ใช้การนับเอง</small>"}
+ ${weightBlock(id,w,db.profile.easy)}
+ ${!db.timer&&!db.active?(available(id,place,gear)?btn("solo:"+id,icon("play")+" ฝึกเฉพาะท่านี้","wide primary"):"<p>ยังไม่ได้ระบุอุปกรณ์นี้สำหรับสถานที่ปัจจุบัน เลือกท่าทดแทนหรือเปลี่ยนสถานที่</p>"):""}`,
   );
   focusMove = id;
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches) animate();
@@ -685,7 +809,10 @@ function voiceOptions(id = "intro") {
    v.rate,
  )}
  <div class="row">${btn("testVoice", icon("play") + (previewCue === "intro" ? " ทดลองฟัง" : " ฟังคำแนะนำ"), "grow")}${btn("stopVoice", "หยุด", "compact")}</div>
+ ${btn("testRest",icon("play")+" ลองเสียงจบเซ็ตและเตือนพักแบบย่อ","wide")}
  ${toggle("coachEnabled", "เปิดเสียงโค้ชระหว่างฝึก", !v.muted)}
+ <small>บอกจบเซ็ตและเวลาพัก เตือนเมื่อเหลือ 10 วินาที แล้วบอกท่าถัดไปอัตโนมัติ เสียงออกตามอุปกรณ์ที่ iPhone หรือ Mac เลือก ลองฟังผ่าน AirPods ก่อนเริ่ม</small>
+ ${toggle("optAwake", "ขอเปิดหน้าจอค้างขณะฝึก", !!v.awake)}
  <small>iOS อาจหยุดเสียงเมื่อล็อกจอหรือสลับแอป ถ้าเสียงไม่เริ่มเอง ให้แตะปุ่มโค้ชในหน้าเซ็ต</small>
  ${btn("saveVoice", "บันทึก", "primary wide")}`,
   );
@@ -723,7 +850,7 @@ function coach(id, auto = false) {
     else toast("ไม่พบเสียงที่เลือก ลองเลือกเสียงใหม่");
     return;
   }
-  speak(voice, v.rate, script[id]);
+  speak(voice, v.rate, [].concat(id).map(k=>script[k]).join(" "));
 }
 function recentChecks() {
   return db.checks
@@ -732,17 +859,179 @@ function recentChecks() {
     )
     .sort((a, b) => a.date.localeCompare(b.date));
 }
+function pictureLab(kind) {
+ const meal=kind==="food";
+ modal(meal?"Meal scan":"Photo check",`
+   <p>${meal?"ถ่ายอาหารทีละจาน เห็นทั้งจานในแสงสว่าง แล้วเลือกเมนูที่ใกล้เคียงและปริมาณจริง":"เลือกภาพที่เห็นทั้งตัวและอุปกรณ์ เพื่อเทียบกับท่าตัวอย่าง 7 กลุ่ม ภาพนิ่งนับครั้งไม่ได้"}</p>
+   <label class="filePick">${icon("camera")} เลือกรูป${meal?"อาหาร":"ท่าฝึก"}หรือถ่ายใหม่<input type="file" id="matchFile" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" data-kind="${kind}"></label>
+   <small>ประมวลผลบนเครื่อง ไม่อัปโหลดหรือเก็บรูป · JPEG, PNG, WebP หรือ HEIC เมื่อรองรับ สูงสุด 20 MB</small>
+   <div class="row tryImages">${(meal?["basil","soup","snack"]:["squat","press","basketball"]).map((k,i)=>btn("tryPhoto:"+k,shot(k)+"ลองภาพ "+(i+1),"flat")).join("")}</div>
+   <div id="matchPanel"></div>
+   ${meal?btn("portion:7","เลือกเมนูเองและคำนวณ","flat wide"):btn("scan","เปิดกล้องนับครั้ง","flat wide")}
+   <details><summary>JEV ช่วยอะไร</summary><p>JEV 1.14 อ่านประเภทอาหาร ส่วนประกอบ และท่าฝึกจากภาพประกอบในคลังไว้ล่วงหน้า เมื่อเลือกรูป แอปใช้ MobileNet ในเครื่องเทียบภาพกับคลังนั้น การเทียบภาพอาจคลาดเคลื่อนจากแสง ฉาก หรือเมนูหน้าตาคล้ายกัน</p></details>`);
+}
+let recognitionQueue=Promise.resolve();
+async function matchFile(file) {
+ const panel=$("#matchPanel"),input=$("#matchFile");
+ if(!panel||!input)return;
+ const kind=input.dataset.kind;
+ panel.innerHTML='<canvas id="selectedImage" hidden></canvas><p id="reading" role="status">กำลังเปิดรูป…</p><div id="matches"></div>';
+ const canvas=$("#selectedImage"),out=$("#reading"),results=$("#matches");
+ const stillHere=()=>canvas.isConnected;
+ try{
+   const job=recognitionQueue.then(()=>stillHere()?recognize(file,canvas,kind,(t)=>{if(stillHere())out.textContent=t}):null);
+   recognitionQueue=job.then(()=>{},()=>{});
+   const r=await job;
+   if(!stillHere()||!r)return;
+   if(!r.matches.length){
+      out.textContent=kind==="food"?"ภาพไม่ชัดหรือไม่มีเมนูที่ใกล้พอ ลองถ่ายเฉพาะจาน หรือเลือกเมนูเอง":"ยังไม่เจอท่าใกล้เคียงในคลัง ลองเปลี่ยนมุมหรือใช้กล้องนับครั้ง";
+      return;
+   }
+   if(kind==="food"){
+     out.textContent="เมนูที่ภาพคล้าย · แตะเมนูเพื่อตรวจส่วนและคำนวณ";
+     results.innerHTML=r.matches.map(({id})=>btn("portion:"+id,platePic(id)+`<span class="grow">${food[id][0]}<small>${dishTag(id)} · ${kcal[id].join("–")} kcal / ส่วน${hints(id)?"<br>ภาพในคลังมี"+hints(id):""}</small></span>`+icon("chevron-right"),"matchCard")).join("")+"<small>ภาพเดียววัดกรัมหรือปริมาณน้ำมันไม่ได้ ตัวเลขมาจากสูตรในคลัง</small>";
+   }else{
+     out.textContent=r.note||"ภาพที่ดูใกล้เคียง · แตะเพื่อดูมุมกล้องและอุปกรณ์";
+     results.innerHTML=r.matches.map(({id})=>{
+      const ref=example(id);
+      if(!ref)return "";
+      return btn("showRef:"+id,shot(id)+'<span class="grow">'+ref.name+'<small>'+ref.angle+" · "+ref.equipment+'</small></span>'+icon("chevron-right"),"matchCard")
+     }).join("")+"<small>จุดบนภาพถ้ามีเป็นการประมาณสองมิติจากเครื่องเท่านั้น ใช้วัดไขมัน น้ำหนัก หรือประเมินการบาดเจ็บไม่ได้</small>";
+   }
+   if(stillHere())canvas.scrollIntoView({block:"start",behavior:"instant"});
+ }catch(e){if(stillHere())out.textContent=e.message==="decode"?"เปิดรูปไม่ได้ ลองไฟล์ JPEG หรือ PNG ขนาด 96 พิกเซลขึ้นไป":"โมเดลยังไม่พร้อมบนเครื่องนี้ เลือกเองได้"}
+}
+function portion(id){
+ modal("ประเมินพลังงาน",`<form id="portionForm">
+ ${select("dishId","เมนูในคลัง",food.map(([name],i)=>[i,name]),id)}
+ <div class="row recipe" id="portionDetails"></div>
+ ${input("portions","ปริมาณที่กิน (เท่าของสูตร)",1,.1,5,.05,true)}
+ <div class="row">${[.5,1,1.5,2].map(v=>btn("amount:"+v,v+"×","grow")).join("")}</div>
+ <details><summary>ข้าว น้ำมัน ไข่ หรือนมที่เพิ่มนอกสูตร</summary>
+ ${input("extraRice","ข้าวสุกเพิ่ม (กรัม)",0,0,500,1,true)}
+ ${input("extraOil","น้ำมันเพิ่ม (ช้อนชา)",0,0,10,.25,true)}
+ ${input("extraEgg","ไข่ต้มเพิ่ม (ฟอง)",0,0,6,1,true)}
+ ${input("extraMilk","นมจืดเต็มมันเนย (มล.)",0,0,1000,1,true)}</details>
+ <output id="estimate" aria-live="polite"></output>
+ <small>ประมาณจากสูตรและส่วนที่กรอก ปริมาณน้ำมัน เนื้อสัตว์ และเครื่องปรุงจริงอาจต่างออกไป บันทึกเฉพาะเมื่อกินจริง</small>
+ <button class="wide primary">ยืนยันและบันทึกมื้อนี้</button></form>`);
+ displayEstimate()
+}
+function mealInput(){
+ return {date:dayKey(),id:number("dishId"),portions:number("portions"),extraRice:number("extraRice"),extraOil:number("extraOil"),extraEgg:number("extraEgg"),extraMilk:number("extraMilk")}
+}
+function displayEstimate(){
+ const draft=mealInput();
+ $("#portionDetails").innerHTML=platePic(draft.id)+"<small>"+food[draft.id][1]+"</small>";
+ const {low,high,protein}=mealValue(draft);
+ $("#estimate").innerHTML=$("#portionForm").checkValidity()?`<strong>${low}–${high} kcal</strong> โปรตีนราว ${protein} กรัม`:"ตรวจปริมาณที่กรอก";
+}
+
 function dish(i, label = "") {
   const [name, ingredients, g, price, swap] = food[i];
-  return `<details class="dish"><summary><span class="grow">${label ? "<small>" + label + "</small>" : ""}${name}</span><b>${g} g</b></summary><p>${ingredients}</p><p>ประมาณ ${price} บาท · ประหยัดขึ้นด้วยวิธีนี้ — ${swap}</p>${btn("eat:" + i, icon("plus") + " บันทึกว่ากินวันนี้", "outline")}</details>`;
+  return `<details class="dish"><summary>${platePic(i)}<span class="grow">${label ? "<small>" + label + "</small>" : ""}${name}</span><b>${g} g</b></summary><p>${ingredients}</p><b>${kcal[i].join("–")} kcal / ส่วน</b><p>ประมาณ ${price} บาท · ประหยัดขึ้นด้วยวิธีนี้ — ${swap}</p>${btn("eat:" + i, icon("plus") + " บันทึกว่ากินวันนี้", "outline")}${btn("portion:"+i,"ปรับปริมาณ","flat")}</details>`;
 }
+function enabledBulk(){
+ return showBulk(db.profile);
+}
+function energyText(v) {
+ return (v.low===v.high?v.low:v.low+"–"+v.high)+" kcal";
+}
+function fuelGoal(){
+ const goal=target(db.profile);
+ return `<div class="fuelSettings">
+ <div><small>${enabledBulk()?"เพิ่มมวล · BULK":"อาหารประจำวัน"}</small>
+ ${goal?`<b>${goal.kcal} kcal / วัน</b><small>ฐาน ${goal.base} + ${goal.added} kcal</small>`:"<b>โปรตีนตัวอย่าง 115–145 g / วัน</b>"}</div>
+ ${btn("bulk", icon("sliders-horizontal")+" ตั้งเป้า","compact")}
+ </div>`;
+}
+function extraDish(day) {
+ const [name,items,swap,lo,hi,g,min,max]=extras[day];
+ return `<details class="extraDish" open><summary>${icon("flame")}<span class="grow"><small>ชุดเสริม · แบ่งกินระหว่างวัน</small>${name}</span><b>+${g} g</b></summary>
+ <p>${items}</p><strong>+ ${lo}–${hi} kcal</strong> · ฿${min}–${max}
+ <small>${swap}</small>
+ <div class="row">${btn("boostHalf:"+day,"กินครึ่งส่วน","grow")}${btn("boost:"+day,"กินเต็มส่วน","outline grow")}</div></details>`;
+}
+function settingsBulk(){
+ const p=db.profile, minor=p.age!=null&&p.age<18;
+ const r=review(db);
+ modal("Bulk / เพิ่มมวล",minor?`<p>ช่วงที่ยังเติบโตให้กินครบมื้อและปรึกษาผู้ปกครองกับนักกำหนดอาหารก่อนตั้งเป้าพลังงานเฉพาะตัว</p>${btn("profile","ดูโปรไฟล์","wide")}`:`<form id="bulkForm">
+ ${toggle("enableBulk","ดูแผนเพิ่มมวลและชุดเสริม 7 วัน",enabledBulk())}
+ <p>ถ้าทราบพลังงานที่กินแล้วน้ำหนักคงที่ กรอกค่าเฉลี่ยต่อวันรวมของว่างและเครื่องดื่ม เว้นว่างได้หากยังไม่รู้</p>
+ ${p.age==null?toggle("isAdult","อายุ 18 ปีขึ้นไป · สำหรับคำนวณเป้าส่วนตัว",!!p.adult):""}
+ ${input("planBase","พลังงานช่วงน้ำหนักคงที่ (kcal / วัน)",p.planBase,1000,8000,1)}
+ ${r.proposal?btn("useObserved","ใช้ค่ากลางจากบันทึก 14 วัน "+r.proposal,"wide outline"):""}
+ ${select("delta","เพิ่มจากฐาน",[[5,"5% · เพิ่มทีละน้อย"],[10,"10% · ค่อย ๆ เพิ่ม"],[15,"15% · เพิ่มมากขึ้น"]],p.surplus??10)}
+ <output id="bulkEstimate" aria-live="polite"></output>
+ <small>เป้ารวมชุดเสริมและมื้อจริงทั้งหมดแล้ว ไม่ต้องบวกซ้ำ เลือกเท่าที่กินสบาย หลีกเลี่ยงของที่แพ้ การเร่งเพิ่มพลังงานมากอาจทำให้ไขมันเพิ่มเร็วขึ้น หากมีข้อจำกัดอาหารให้ปรึกษานักกำหนดอาหาร</small>
+ <button class="primary wide">บันทึกแผนอาหาร</button>
+ <details><summary>ยังไม่ทราบฐานพลังงาน</summary><p>จดทุกมื้อและกดยืนยันว่าครบวัน 14 วันติดต่อกัน ชั่งช่วงเวลาใกล้กันอย่างน้อย 4 วันต่อสัปดาห์ เมื่อค่าเฉลี่ยสองสัปดาห์ต่างกันน้อยกว่า 0.25% แอปจะแสดงค่ากลางของพลังงานที่จดให้พิจารณาเอง ค่านี้เป็นเพียงจุดเริ่มต้น</p></details>
+ </form>`);
+ if(!minor)displayBulk();
+}
+function bulkDraft(){
+ const p=db.profile;
+ return {...p,bulk:$("#enableBulk").checked,adult:$("#isAdult")?.checked??isAdult(p),planBase:number("planBase")??undefined,surplus:number("delta")};
+}
+function displayBulk(){
+ const p=bulkDraft(),goal=target(p);
+ $("#bulkEstimate").textContent=!p.bulk?"ใช้ชุดอาหารพื้นฐาน":!isAdult(p)?"ดูเมนูตัวอย่างได้โดยไม่ต้องคำนวณเป้า":goal&&$("#planBase").checkValidity()?goal.base+" + "+goal.added+" = "+goal.kcal+" kcal / วัน":"ยังไม่มีเป้าเฉพาะตัว";
+}
+function weighIn(){
+ const d=dayKey(), entry=bodyWeights(db).find(([k])=>k===d);
+ modal("ชั่งน้ำหนัก",`<form id="weighForm"><p>บันทึกวันนี้ · ${short(d)} ชั่งเวลาใกล้เคียงกัน เช่น หลังตื่นนอน ก่อนมื้อแรก</p>
+ ${input("weighKg","น้ำหนักที่ชั่งได้ (กก.)",entry?.[1],20,400,.01,true)}
+ <button class="primary wide">${entry?"แก้ค่าวันนี้":"บันทึกในเครื่อง"}</button></form>`);
+}
+function saveWeight(kg) {
+ const date=dayKey();
+ db.weights=(db.weights||[]).filter(w=>w.date!==date);
+ if(kg!=null)db.weights.push({date,kg});
+ const existing=db.checks.find(x=>x.date===date);
+ if(existing)existing.kg=kg;
+}
+function progressBulk(){
+ const r=review(db);
+ return `<div class="bulkReview">
+ ${section("น้ำหนักและพลังงาน",btn("weigh",icon("plus")+" ชั่งวันนี้","link"))}
+ ${r.percent==null?`<p>ชั่งสัปดาห์นี้ ${r.n[0]}/7 วัน · สัปดาห์ก่อน ${r.n[1]}/7 วัน</p>`:
+ `<b class="accent">${r.prior.toFixed(2)} → ${r.current.toFixed(2)} กก. (${r.percent>0?"+":""}${r.percent.toFixed(2)}%)</b><small>ค่าเฉลี่ย 7 วันล่าสุดเทียบกับ 7 วันก่อนหน้า</small>`}
+ ${r.weights.length?chart("น้ำหนัก (กก.)",r.weights):""}
+ <small>จดครบวัน ${r.intake.length}/14 วัน${r.avg?" · เฉลี่ย "+energyText(r.avg)+" / วัน":""}</small>
+ ${isAdult(db.profile)&&enabledBulk()?`<p>${nextReview(r)}</p><small>น้ำ เกลือ และเวลาที่ชั่งมีผลต่อตัวเลข น้ำหนักไม่ได้แยกกล้ามเนื้อออกจากไขมัน</small>`:""}
+ ${r.proposal?btn("bulk","ทบทวนฐานพลังงานจาก 14 วัน","wide outline"):""}
+ ${r.intake.length?`<details><summary>พลังงานวันที่บันทึกครบ</summary>${r.intake.map(v=>`<p>${short(v.date)} · ${energyText(v)} · ${v.protein} g</p>`).join("")}</details>`:""}
+ </div>`;
+}
+function loggedFuel(meals){
+ const consumed=consumedToday(meals),goal=target(db.profile);
+ const done=db.completeDays?.includes(dayKey());
+ let note="";
+ if(goal&&meals.length){
+  if(goal.kcal>consumed.high)note="จากที่จดไว้ ยังห่างเป้าประมาณ "+(goal.kcal-consumed.high)+"–"+(goal.kcal-consumed.low)+" kcal";
+  else if(goal.kcal>=consumed.low)note="เป้าอยู่ในช่วงประมาณของวันนี้ ใช้ความหิวและแรงฝึกประกอบ";
+  else note="ยอดที่จดสูงกว่าเป้า ไม่ต้องอดชดเชย ให้ดูแนวโน้มหลายวัน";
+ }
+ return `${section("ที่กินวันนี้",btn("checkin","เช็กพลังงาน","link"))}
+ <div class="macro"><strong>${consumed.protein} g</strong> จาก ${meals.length} มื้อที่บันทึก</div>
+ ${meals.length?`<b class="accent">ประมาณ ${energyText(consumed)}</b><small>${note}</small>`:""}
+ ${meals.length?meals.map(m=>`<div class="row between meal"><span>${mealName(m)}<small>${m.portions??1} ส่วน · ${energyText(mealValue(m))} · ${mealValue(m).protein} g</small></span>${ico("uneat:"+db.meals.indexOf(m),"minus","ลบมื้อ "+mealName(m))}</div>`).join(""):"<p>กดชื่อเมนูเพื่อดูปริมาณและบันทึกเฉพาะที่กินจริง</p>"}
+ ${btn("labelMeal",icon("plus")+" กรอกแคลและโปรตีนจากฉลาก","flat wide")}
+ ${meals.length?btn("completeDay",done?"จดครบแล้ว · เลิกยืนยันวันนี้":"ยืนยันว่าบันทึกครบทั้งวัน",done?"wide outline":"wide"):""}
+ ${progressBulk()}`;
+}
+function reopenDay(){
+ db.completeDays=(db.completeDays||[]).filter(d=>d!==dayKey());
+}
+
 function nutrition() {
   const list = menus[mealDay],
-    sumPlan = totals(list),
+    sumPlan = planned(mealDay,enabledBulk()),
     meals = db.meals.filter((x) => x.date === dayKey());
-  const consumed = totals(meals.map((m) => m.id));
+
   return (
-    headline("Fuel plan", "อาหารไทย 7 วัน · เป้าตัวอย่าง 115–145 กรัมโปรตีน / วัน") +
+    `<div class="banner fuel">${shot(["basil","soup","snack"][mealDay%3])}<div><div class="kicker">7 DAYS &nbsp; / &nbsp; ${enabledBulk()?"BULK":"28 MENU ITEMS"}</div><h1>${enabledBulk()?"Bulk fuel":"Fuel plan"}</h1>${btn("image:food",icon("camera")+" ประเมินแคลจากรูป","primary")}</div></div>
+    ${fuelGoal()}` +
     `<div class="columns"><section>
  <div class="segments">${["แผน 7 วัน", "ทุกเมนู (" + food.length + ")"].map((name, i) => btn("foodTab:" + i, name, i === foodTab ? "active" : "")).join("")}</div>
  ${
@@ -750,17 +1039,17 @@ function nutrition() {
      ? food.map((_, i) => dish(i)).join("")
      : `<div class="grid7">${["จ", "อ", "พ", "พฤ", "ศ", "ส", "อา"].map((a, i) => btn("menu:" + i, a, i === mealDay ? "active" : "", `aria-label="${a} ${days[i]}"`)).join("")}</div>
  <div class="macro"><strong>${sumPlan.protein} g</strong> ตามแผน · ฿${sumPlan.min}–${sumPlan.max}</div>
- ${list.map((i, k) => dish(i, slots[k])).join("")}`
+ <small>${energyText(sumPlan)} · ${enabledBulk()?"รวมชุดเสริมเต็มส่วนแล้ว ปรับให้เข้ากับเป้าจริง":"ตัวอย่างต่อวัน"}</small>
+ ${list.map((i, k) => dish(i, slots[k])).join("")}
+ ${enabledBulk()?extraDish(mealDay):""}`
  }
  </section><section>
- ${section("ที่กินวันนี้", btn("checkin", "เช็กพลังงาน", "link"))}
- <div class="macro"><strong>${consumed.protein} g</strong> จาก ${meals.length} มื้อที่บันทึก</div>
- ${meals.length ? meals.map((m) => `<div class="row between meal"><span>${food[m.id][0]}</span>${ico("uneat:" + db.meals.indexOf(m), "minus", "ลบมื้อ " + food[m.id][0])}</div>`).join("") : "<p>กดชื่อเมนูเพื่อดูปริมาณและบันทึกเฉพาะที่กินจริง</p>"}
- <h3>ปรับตามร่างกาย</h3><p>${adjustment(recentChecks())}</p>
+ ${loggedFuel(meals)}
+ <h3>ปรับตามร่างกาย</h3><p>${adjustment(recentChecks().map(x=>({...x,kg:null})))}</p>
  <details open><summary>กินอย่างไรในวันฝึกเช้า</summary>
  <p>ถ้าหิวก่อนฝึก เลือกของว่างที่ย่อยง่ายตามเวลาที่มี ไม่ต้องอดอาหาร หลังฝึกกินมื้อเช้าที่มีข้าวหรือขนมปังกับโปรตีน เติมผัก ผลไม้ ไขมัน และน้ำให้พอตลอดวัน วันพักย้ายของว่างได้</p>
  <p>น้ำหนักเนื้อสัตว์เป็นส่วนกินได้หลังปรุง ตัวเลขโปรตีนและราคาประมาณต่อจาน ไม่ใช่ราคาหน้าร้าน การเปลี่ยนวัตถุดิบทำให้ยอดต่างไป แผนนี้ไม่ได้กำหนดเพดานพลังงานหรือโปรตีนเฉพาะบุคคล หากอายุต่ำกว่า 18 ปี มีโรคไตหรือข้อจำกัดอาหาร คุยกับผู้เชี่ยวชาญก่อนใช้เป้านี้</p></details>
- <details><summary>แผนทั้งสัปดาห์</summary>${menus.map((m, i) => btn("menu:" + i, days[i] + " · " + totals(m).protein + " g", "flat wide")).join("")}</details>
+ <details><summary>แผนทั้งสัปดาห์</summary>${menus.map((m, i) => btn("menu:" + i, days[i] + " · " + planned(i,enabledBulk()).protein + " g · "+energyText(planned(i,enabledBulk())), "flat wide")).join("")}</details>
  </section></div>`
   );
 }
@@ -795,6 +1084,198 @@ function pulsePlot(samples) {
  <small>ซ้ายไปขวาตามเวลาวัด · ไม่เติมค่าระหว่างจุด</small>
  <small>${sampleTime(first)} – ${sampleTime(last)}</small></figure>`;
 }
+let progressMove;
+function exerciseTrend(){
+ const ids=[...new Set(db.log.slice().reverse().flatMap(a=>a.sets.map(s=>s.id)))];
+ if(!ids.length)return "";
+ const id=ids.includes(progressMove)?progressMove:ids[0];
+ const rows=progressFor(db.log,id).slice(-14);
+ const form=rows.filter(r=>r.cycles);
+ const last=rows.at(-1),before=rows.at(-2);
+ const type=loadType(id),body=type==="body";
+ const unit={body:"",pair:"ต่อลูก",single:"ลูกเดียว",side:"ต่อข้าง",bar:"รวมบาร์"}[type];
+ const delta=before?(body?last.reps-before.reps:roundKg(last.peak-before.peak)):null;
+ return `<div class="movementReport">
+ ${section("พัฒนาการรายท่า",btn("move:"+id,"ดูท่า "+icon("arrow-up-right"),"link"))}
+ ${select("reportMove","เลือกจากประวัติ",ids.map(k=>[k,exercises[k][0]]),id)}
+ <small>ครั้งล่าสุด ${when(last.end)} · ${last.sets} เซ็ต · ${last.reps} ครั้ง${both(id)?" ต่อข้าง":""}</small>
+ ${chart(body?"จำนวนครั้งรวม"+(both(id)?"ต่อข้าง":""):"น้ำหนักสูงสุดที่ใช้ · กก. "+unit,rows.map(r=>[dateAt(r.end),body?r.reps:r.peak]))}
+ ${delta!=null?`<b>เทียบครั้งก่อน ${delta>0?"+":""}${delta} ${body?"ครั้ง":"กก. "+unit}</b>`:"<small>เมื่อฝึกท่านี้อีกครั้ง จะเห็นผลต่างที่นี่</small>"}
+ ${form.length?`<details><summary>${icon("scan-line")} จังหวะจากกล้อง</summary>
+ ${chart("เวลาต่อรอบเฉลี่ย (วินาที)",form.map(r=>[dateAt(r.end),r.tempo]))}
+ <small>รวม ${sum(form,r=>r.cycles)} รอบที่กล้องอ่านครบ เฉพาะครั้งฝึกที่มีข้อมูลกล้อง จำนวนในประวัติอาจต่างเมื่อแก้ด้วยมือ</small></details>`:""}
+ <p>${loadAdvice(id,db.log,current(),db.profile.easy,increment(id)).text}</p>
+ <small>เทียบครั้งฝึกของท่าเดียวกัน ดูจำนวนเซ็ต ครั้ง และ RIR ประกอบ ตัวเลขนี้ไม่ได้วัดมวลกล้ามเนื้อ</small>
+ </div>`;
+}
+
+// ---- Live link with the iPhone app, off until the user signs in with Google ----
+const syncKey = "athlete-lab-sync";
+const link = { cloud: null, email: null, phone: null, rest: 0, restAt: 0, beats: [], due: outbox(), local: restLink(), sending: false, problem: "" };
+const liveSlot = () => `<div data-live>${liveText()}</div>`;
+function liveText() {
+  if (!link.email) return btn("sync", icon("heart-pulse") + " เชื่อม BPM จาก iPhone", "link");
+  const now = Date.now(), v = phoneView(link.phone, now), left = link.rest - now;
+  const resting = left > 0 && db?.active?.restEnd == null ? `<small>iPhone พัก ${clock(left)}</small>` : "";
+  return v.on
+    ? `<div class="livePulse ${v.state}"><strong>${v.bpm ?? "—"}</strong> BPM <b>${v.label}</b><small>${v.time === null ? "iPhone" : "iPhone " + clock(v.time)}</small>${resting}</div>`
+    : `<small>เชื่อมแล้ว · กดเริ่มฝึกในแอป iPhone เพื่อดู BPM</small>${resting}`;
+}
+const syncState = () =>
+  link.email
+    ? `<p><b>${esc(link.email)}</b></p>${liveSlot()}
+ ${btn("syncOut", "ออกจากระบบ", "wide")}${btn("syncWipe", icon("trash-2") + " ลบข้อมูลบน Google และออกจากระบบ", "danger wide")}`
+    : btn("syncIn", "เข้าสู่ระบบด้วย Google", "primary wide");
+function syncPanel() {
+  modal(
+    "เชื่อม iPhone",
+    `<p>ใช้บัญชี Google เดียวกันในแอป iPhone และเว็บนี้ แล้วเปิดไว้ทั้งสองเครื่อง</p>
+ <p>ส่งขึ้น Google Firebase: BPM สด เวลาและสถานะการฝึก เวลาพัก ชื่อท่า และจำนวนครั้ง โดยเก็บเฉพาะค่าล่าสุดแล้วเขียนทับ</p>
+ <p>ไม่ส่ง: ภาพจากกล้อง รูปถ่าย อาหาร และประวัติสุขภาพ</p>
+ <div id="syncState">${syncState()}</div><small id="syncProblem">${link.problem}</small>`,
+  );
+  // Loaded before the tap so the browser still counts the tap when the Google window opens.
+  if (!link.cloud) openLink().catch(() => syncFailed("โหลดระบบเชื่อมต่อไม่ได้ ตรวจอินเทอร์เน็ต"));
+}
+function syncFailed(text) {
+  link.problem = text;
+  if ($("#syncProblem")) $("#syncProblem").textContent = text;
+}
+async function openLink() {
+  const cloud = await import("./cloud.js");
+  if (link.cloud) return;
+  link.cloud = cloud;
+  cloud.connect({
+    user(email) {
+      Object.assign(link, { email, phone: null, rest: 0, restAt: 0, due: outbox(), local: restLink() });
+      if (email) localStorage.setItem(syncKey, "1");
+      else localStorage.removeItem(syncKey);
+      syncFailed("");
+      if ($("#syncState")) $("#syncState").innerHTML = syncState();
+      paintLive();
+    },
+    data(part, value) {
+      if (part === "phone") {
+        link.phone = value;
+        const last = link.beats.at(-1);
+        if (value?.bpm && value.measured && value.measured !== last?.at && db?.active?.since)
+          link.beats.push({ at: value.measured, bpm: value.bpm, source: "imported" });
+        paintLive();
+      } else if (value?.by === "phone" && value.at > link.restAt) {
+        link.restAt = value.at;
+        void phoneRest(value.end);
+      }
+    },
+    fail: () => syncFailed("ซิงก์ไม่ได้ ลองออกจากระบบแล้วเข้าใหม่"),
+  });
+}
+async function signInLink() {
+  try {
+    if (!link.cloud) await openLink();
+    await link.cloud.signIn();
+  } catch (e) {
+    syncFailed(e.code === "auth/unauthorized-domain" ? "ที่อยู่นี้ยังล็อกอินไม่ได้ ถ้าเปิดด้วย 127.0.0.1 ให้เปลี่ยนเป็น localhost"
+      : e.code === "auth/popup-blocked" ? "เบราว์เซอร์บล็อกหน้าต่าง Google อนุญาตป๊อปอัปแล้วลองใหม่"
+      : /popup-closed|cancelled/.test(e.code) ? "ปิดหน้าต่างก่อนเข้าสู่ระบบเสร็จ"
+      : "เข้าสู่ระบบไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่");
+  }
+}
+function resumeLink() {
+  if (localStorage.getItem(syncKey)) openLink().catch(() => {});
+}
+async function phoneRest(end) {
+  const now = Date.now(), a = db?.active;
+  link.rest = end;
+  if (end ? end <= now : now - link.restAt > 10000) return; // old news
+  if (!a?.since || a.restEnd === null) return;
+  link.local.adopt(end);
+  if (!end) return advance(false, true);
+  a.restEnd = elapsed(a) + end - now;
+  a.warnedAt = null;
+  await persist();
+  tick();
+}
+function macState() {
+  const a = db.active, scan = scanning?.handle.isConnected ? scanning : null;
+  if (!a) return { name: scan ? exercises[scan.id][0] : "", reps: scan ? scan.total : null, set: 0, sets: 0, state: scan ? "scan" : "idle" };
+  const id = a.list[a.index];
+  return {
+    name: exercises[scan?.id ?? id][0],
+    reps: scan ? scan.total : null,
+    set: Math.min(count(a) + (a.restEnd === null ? 1 : 0), 99),
+    sets: dose(a.week, a.easy).sets,
+    state: !a.since ? "paused" : a.part === "sets" ? (a.restEnd === null ? "set" : "rest") : a.part,
+  };
+}
+function paintLive() {
+  for (const el of document.querySelectorAll("[data-live]")) {
+    const html = liveText();
+    if (el.dataset.live !== html) el.innerHTML = el.dataset.live = html;
+  }
+}
+function syncTick() {
+  if (!db || !link.email) return;
+  paintLive();
+  const now = Date.now(), state = macState(), a = db.active;
+  // One state at a time, so nothing piles up while offline.
+  const put = (part, value) => link.cloud.send(part, { ...value, at: now }).catch(() => syncFailed("ส่งข้อมูลไม่ได้ ลองออกจากระบบแล้วเข้าใหม่"));
+  if (!link.sending && link.due(state, state.state !== "idle", now)) {
+    link.sending = true;
+    put("mac", state).finally(() => { link.sending = false; });
+  }
+  const end = !a ? 0 : !a.since ? null : a.restEnd === null ? 0 : Math.round(now + a.restEnd - elapsed(a));
+  const news = link.local.step(end, now);
+  if (news !== null) {
+    link.rest = news;
+    put("rest", { end: news, by: "mac" });
+  }
+}
+function keepBeats() {
+  if (db.pulse.length + link.beats.length <= 100000) db.pulse = addBeats(db.pulse, link.beats);
+  link.beats = [];
+}
+setInterval(syncTick, 500);
+
+function healthPanel() {
+  const h = db.health,
+    top = section("Health & Recovery", btn("health", icon("upload") + " นำเข้า", "link"));
+  if (!h)
+    return (
+      top +
+      `<p>ดู RHR, HRV, การหายใจ การนอน ก้าว พลังงาน น้ำหนัก และประวัติ Workout จาก Apple Health ที่นี่ โดยส่งไฟล์จากแอป Athlete Lab บน iPhone มายังเครื่องนี้</p>`
+    );
+  const works = h.workouts.filter((x) => dateAt(x.end) > shift(dayKey(), -healthSpan));
+  return `${top}
+ <div class="row between"><div class="segments">${[7, 30].map((n) => btn("healthSpan:" + n, n + " วัน", n === healthSpan ? "active" : "", `aria-pressed="${n === healthSpan}"`)).join("")}</div><small>ส่งออกจาก iPhone ${when(h.at)} · ข้อมูลย้อนหลัง ไม่ใช่ค่าสด</small></div>
+ <div class="healthGrid">${Object.entries(healthInfo)
+   .filter(([k]) => h.metrics[k])
+   .map(([k, [name, unit, bars]]) => {
+     const m = h.metrics[k],
+       days = recentDays(m.days, healthSpan),
+       mean = average(k, days, h.at),
+       show = (v) => v.toLocaleString("th-TH");
+     const last = days.at(-1) || m.days.at(-1);
+     return `<figure class="measure"><figcaption>${name}</figcaption>
+ <div class="macro"><strong>${show(last.value)}</strong> ${unit}<small>${short(last.date)}</small></div>
+ ${days.length ? healthPlot(days, healthSpan, bars) : `<p>ไม่มีค่าใน ${healthSpan} วันล่าสุด</p>`}
+ ${mean ? `<small>เฉลี่ย ${show(mean.value)} ${unit} จาก ${mean.n} วันที่มีข้อมูล</small>` : ""}
+ ${days.length ? `<small>ต่ำสุด ${show(Math.min(...days.map((d) => d.value)))} · สูงสุด ${show(Math.max(...days.map((d) => d.value)))} ${unit}</small>` : ""}
+ <small>ล่าสุดจาก ${esc(m.source)} · ${when(m.at)}</small></figure>`;
+   })
+   .join("")}</div>
+ ${h.workouts.length ? `<details><summary>Workout จาก Apple Health · ${works.length} ครั้งใน ${healthSpan} วัน</summary>${works.slice().reverse().map((x) => `<p>${esc(x.kind)} · ${clock(x.end - x.start)}${x.kcal == null ? "" : " · " + Math.round(x.kcal) + " kcal"}<small> ${when(x.start)} · ${esc(x.source)}</small></p>`).join("")}</details>` : ""}
+ <small>วันที่ไม่มีข้อมูลเว้นว่างไว้ ค่าเหล่านี้ใช้ดูแนวโน้มของตัวเอง ไม่ใช่การวินิจฉัย และไม่ใช้ตัดสินว่าฝึกต่อได้ปลอดภัย</small>`;
+}
+function importHealth() {
+  previewHealth = null;
+  modal(
+    "นำเข้า Apple Health",
+    `<p>เลือกไฟล์ athlete-lab-health จากแอปบน iPhone เว็บอ่าน Apple Health โดยตรงไม่ได้ ไฟล์ถูกตรวจในเครื่องนี้และไม่ถูกส่งต่อ</p>
+ ${locked() ? "" : "<p>ข้อมูลในเบราว์เซอร์ยังไม่ได้เข้ารหัส ตั้งรหัสก่อนได้ที่รูปคน → ข้อมูลส่วนตัวและสำรองไฟล์</p>"}
+ <label>ไฟล์สุขภาพ<input id="healthFile" type="file" accept=".json,application/json"></label><div id="preview"></div>
+ ${db.health ? btn("dropHealth", icon("trash-2") + " ลบข้อมูลสุขภาพที่นำเข้า", "danger wide") : ""}`,
+  );
+}
 function stats() {
   const last = db.pulse.at(-1);
   const events = [...db.log, ...db.cardio].sort((a, b) => b.end - a.end);
@@ -806,6 +1287,7 @@ function stats() {
   const cardio = db.timer || db.active;
   return (
     headline("Performance", "ประวัติการฝึกและการฟื้นตัวจากบันทึกในเครื่อง") +
+    `<section id="health">${healthPanel()}</section>` +
     `<div class="columns"><section>${section("ความพร้อม", btn("checkin", "เช็กวันนี้ " + icon("plus"), "link"))}
  ${chart(
    "ความเหนื่อย / 10 · 14 วันล่าสุด",
@@ -830,7 +1312,7 @@ function stats() {
  <h2>เดินและบาส</h2>
  ${cardio ? btn("nav:0", "กลับไปฝึกต่อ", "wide") : `<div class="row">${btn("cardio:W", icon("footprints") + " เดิน", "grow")}${btn("cardio:C", icon("timer") + " บาส", "grow")}</div>`}
  <details><summary>Talk test และระดับการฝึก</summary><p>ระดับปานกลางยังพูดเป็นประโยคได้แต่ร้องเพลงลำบาก ถ้าพูดได้ไม่กี่คำให้ผ่อนลง</p>${conditioningTips("C", current())}</details>
- <h2>Heart rate</h2>
+ ${section("Heart rate",btn("sensors","AirPods "+icon("arrow-up-right"),"link"))}
  <div class="macro">${icon("heart-pulse")} <strong>${last?.bpm ?? "—"}</strong> BPM</div>
  <small>${last ? last.source + " · " + sampleTime(last.at) : "unavailable · ยังไม่มีการวัด"}</small><p>เว็บอ่าน Apple Health หรือ AirPods Pro 3 โดยตรงไม่ได้ ค่านี้เป็นบันทึกย้อนหลัง ไม่ใช่ชีพจรสด</p>
  <div class="row">${btn("manual", "กรอก BPM", "grow")}${btn("csv", "นำเข้า CSV", "grow")}</div>
@@ -842,8 +1324,8 @@ function stats() {
      .map((x) => `<p>${sampleTime(x.at)} · ${x.bpm} BPM · ${x.source}</p>`)
      .join("") || "<p>ยังไม่มีบันทึก</p>"
  }</details>
- </section><section>${section("ประวัติ", "<small>" + events.length + " ครั้ง</small>")}
- ${events.map((a) => `<details><summary><span class="grow">${titles[a.kind]}<small>${when(a.end)}${a.place ? " · " + locations[a.place] : ""}</small></span>${clock(a.elapsed)}</summary>${a.sets ? logDetails(a) : "<p>เวลาที่จับจริง ไม่รวมช่วงหยุดนาฬิกา</p>"}</details>`).join("") || "<p>จบการฝึกพร้อมเซ็ตอย่างน้อยหนึ่งชุด หรือบันทึกเวลาเดินและบาส เพื่อสร้างกราฟแรก</p>"}
+ </section><section><div id="trend">${exerciseTrend()}</div>${section("ประวัติ", "<small>" + events.length + " ครั้ง</small>")}
+ ${events.map((a) => `<details><summary><span class="grow">${titles[a.kind]}<small>${when(a.end)}${a.place ? " · " + locations[a.place] : ""}</small></span>${clock(a.elapsed)}</summary>${sessionMeasures(a)}${a.sets ? logDetails(a) : "<p>เวลาที่จับจริง ไม่รวมช่วงหยุดนาฬิกา</p>"}</details>`).join("") || "<p>จบการฝึกพร้อมเซ็ตอย่างน้อยหนึ่งชุด หรือบันทึกเวลาเดินและบาส เพื่อสร้างกราฟแรก</p>"}
  ${btn("photos", icon("camera") + " ภาพติดตามส่วนตัว", "wide flat")}
  </section></div>`
   );
@@ -881,7 +1363,7 @@ function checkin() {
    ],
    x?.hunger || "",
  )}
- ${input("weight", "น้ำหนักวันนี้ (กก.) · ไม่บังคับ", x?.kg, 20, 400)}
+ ${input("weight", "น้ำหนักวันนี้ (กก.) · ไม่บังคับ", bodyWeights(db).find(([k])=>k===dayKey())?.[1], 20, 400)}
  <p>${stopInfo}</p><button class="primary wide">บันทึกวันนี้</button></form>`,
   );
 }
@@ -891,6 +1373,12 @@ function csv() {
     `<p>เลือก CSV ของการฝึกครั้งเดียว ประมวลผลในเครื่อง ไม่รับไฟล์ Apple Health ทั้งคลัง</p>
  <p>หัวตาราง <code>time,bpm</code> และแต่ละบรรทัดเป็นเวลา ISO 8601 พร้อมเขตเวลา ตามด้วยจุลภาคและชีพจรจำนวนเต็ม 20–260 เรียงเก่าไปใหม่ ไม่เกิน 6 ชั่วโมง 5,000 แถว และ 1 MB</p>
  <code>YYYY-MM-DDTHH:mm:ss+07:00,BPM</code>
+ <details><summary>เลือกข้อมูลจาก iPhone ด้วยคำสั่งลัด</summary>
+ <p>ถ้ามีแอปที่ส่งออก CSV ตามรูปแบบนี้ ใช้ไฟล์หนึ่งกิจกรรมได้เลย หากจะสร้างคำสั่งลัดใน Shortcuts ให้เปิดระยะเวลาเริ่ม–จบกิจกรรมที่ต้องการใน Fitness ก่อน</p>
+ <ol><li>ใช้ Find Health Samples เฉพาะ Heart Rate ภายในช่วงดังกล่าว เรียง Start Date จากเก่าไปใหม่ จำกัด 5,000 ตัวอย่าง อนุญาตอ่านเฉพาะชีพจร</li>
+ <li>ตรวจเลือกแหล่งเดียวถ้ามีเวลาซ้ำ ใช้ Repeat with Each และ Format Date แบบ ISO 8601 รวมเวลา จับคู่ Start Date กับค่า BPM เป็นตัวเลขล้วน ปัดเป็นจำนวนเต็ม</li>
+ <li>รวมบรรทัดด้วย Combine Text ขึ้นบรรทัดใหม่ ใส่หัว <code>time,bpm</code> แล้ว Save File เป็น .csv ใน On My iPhone ตรวจช่วงเวลาอีกครั้งก่อนนำเข้า</li></ol>
+ <small>ชื่อคำสั่งอาจต่างตาม iOS การกรองตามเวลาอาจรวมค่าอื่นที่ตรงช่วงเดียวกัน เลือกเฉพาะกิจกรรมที่ต้องการ เว็บไม่เรียก HealthKit หรือคำสั่งลัดให้เอง</small></details>
  <label>ไฟล์การฝึก<input id="csvFile" type="file" accept=".csv,text/csv"></label><div id="preview"></div>`,
   );
 }
@@ -898,7 +1386,7 @@ function manual() {
   const now = new Date();
   modal(
     "บันทึกชีพจร",
-    `<form id="manualForm">${input("bpm", "BPM ที่วัดได้", "", 20, 260, 1, true)}<label>เวลาที่วัดในเครื่อง<input id="at" type="datetime-local" required value="${dayKey()}T${pad(now.getHours())}:${pad(now.getMinutes())}"></label><button class="primary wide">บันทึก</button></form>`,
+    `<form id="manualForm" data-opened="${now.getTime()}">${input("bpm", "BPM ที่วัดได้", "", 20, 260, 1, true)}<label>เวลาที่วัดในเครื่อง<input id="at" type="datetime-local" step="1" required value="${dayKey()}T${smallTime(now)}"></label><button class="primary wide">บันทึก</button></form>`,
   );
 }
 function profile() {
@@ -913,6 +1401,7 @@ function profile() {
  ${toggle("easy", "โหมดเบา · 1 เซ็ตต่อท่า", p.easy)}
  <button class="primary wide">บันทึกแผน</button></form>
  ${btn("data", icon("shield-check") + " ข้อมูลส่วนตัวและสำรองไฟล์", "wide")}
+ ${btn("sync", icon("heart-pulse") + " เชื่อม iPhone ด้วย Google", "wide")}
  ${btn("photos", icon("camera") + " ภาพติดตามส่วนตัว", "wide")}
  <p id="offlineState">${ready ? "พร้อมใช้ออฟไลน์ในเบราว์เซอร์นี้" : "ยังไม่ยืนยันการเก็บไฟล์ออฟไลน์ เปิดออนไลน์และรอเครื่องหมายถูก"}</p><details><summary>ติดตั้งและใช้ออฟไลน์</summary><p>iPhone เปิดด้วย Safari แล้วแตะแชร์ → เพิ่มไปยังหน้าจอโฮม บน Mac ใช้ File → Add to Dock เมื่อรองรับ เปิดจากไอคอนครั้งแรกขณะออนไลน์ รอจนขึ้น “ออฟไลน์ได้” ก่อนออกจากเครือข่าย</p><p>แอปที่ติดตั้งอาจใช้ที่เก็บแยกจากแท็บเดิม ย้ายข้อมูลด้วยไฟล์สำรอง เบราว์เซอร์อาจคืนพื้นที่เมื่อเครื่องเต็ม</p></details>`,
   );
@@ -922,7 +1411,7 @@ const passwordField = (name, label) =>
 function dataSettings() {
   modal(
     "ข้อมูลของฉัน",
-    `<p>ข้อมูลอยู่ใน IndexedDB ของเบราว์เซอร์นี้ ไม่มีระบบซิงก์กับเครื่องอื่น ไม่มีการส่งรูปหรือบันทึกไปยังเซิร์ฟเวอร์</p>
+    `<p>ข้อมูลอยู่ใน IndexedDB ของเบราว์เซอร์นี้ ไม่มีการส่งรูป อาหาร หรือประวัติไปยังเซิร์ฟเวอร์ ถ้าคุณเปิด “เชื่อม iPhone” จะส่งเฉพาะสถานะการฝึกล่าสุดผ่าน Google</p>
  <p>เว็บในโดเมนเดียวกันใช้พื้นที่จัดเก็บร่วมกัน แนะนำให้ตั้งรหัสผ่านก่อนบันทึกข้อมูลสำคัญ เก็บไฟล์สำรองไว้ในพื้นที่ส่วนตัว</p>
  ${locked() ? btn("lock", icon("lock-keyhole") + " เข้ารหัสแล้ว · ล็อกทันที", "wide") : btn("protect", "ตั้งรหัสเข้ารหัสข้อมูล", "wide")}
  ${btn("export", icon("download") + " ส่งออก " + (locked() ? "ไฟล์เข้ารหัส" : "JSON แบบอ่านได้"), "wide")}
@@ -978,18 +1467,142 @@ async function addPhoto(file) {
     URL.revokeObjectURL(url);
   }
 }
-function scan() {
-  modal(
-    "Squat check",
-    `<p>ตั้งกล้องให้นิ่งระดับสะโพก หันข้างให้เห็นตัวเต็มคน ลองย่อช้า ๆ มือเปล่าเมื่อปลอดภัย</p>
- <div class="camera" hidden><video playsinline muted></video><canvas></canvas></div>
- <output id="angle">ยังไม่ได้เปิดกล้อง</output>
- <p>วัดมุมสะโพก–เข่า–ข้อเท้าแบบ 2 มิติเท่านั้น มุมกล้อง แสง และการบังตัวทำให้คลาดเคลื่อนได้ ไม่วินิจฉัยการบาดเจ็บหรือยืนยันว่าท่าปลอดภัย</p>
- ${btn("camera", "เปิดกล้องในเครื่อง", "primary wide", 'id="camButton"')}
- <small>ไม่เก็บหรือส่งเฟรม ปิดกล้องเมื่อออกจากหน้าต่างนี้หรือสลับแอป</small>
- <h3>ตรวจด้วยตัวเอง</h3>${toggle("heels", "เท้าแนบพื้นตลอดท่า", false)}${toggle("knees", "เข่าไปทางเดียวกับปลายเท้า", false)}${toggle("control", "คุมความเร็วและหายใจได้ ไม่เจ็บ", false)}
- ${btn("move:air", "ดูตัวอย่าง Bodyweight Squat", "wide")}`,
-  );
+let scanning = null, pendingReview = null, setReview = null;
+function scan(requested="air") {
+ const a=db.active;
+ const id=tracks[requested]?requested:"air";
+ const linked=!!(a?.since&&page===0&&a.part==="sets"&&a.restEnd===null&&a.list[a.index]===id&&$("#setForm"));
+ const guide=scanGuide[tracks[id]],plan=dose(a?.week||w,a?.easy??db.profile.easy);
+ const goal=Number(plan.reps.split("–")[0]);
+ const list=Object.keys(tracks).map(k=>[k,exercises[k][0]]);
+ modal("Rep scan",
+   `<div class="scanPanel">${linked?'<b>'+exercises[id][0]+' • เซ็ต '+(count(a)+1)+'</b>':select("scanChoice","เลือกท่าที่จะนับ",list,id)}
+    <p>${guide[1]} ลองช้า ๆ แบบไม่ถือของก่อน</p>
+    ${linked&&loadType(id)!=="body"?`<div class="scanWeight">${input("scanKg","กก.",$("#kg").value,0,500,.01,true)}<small>${loadLabel[loadType(id)]}<b id="scanLoad"></b></small></div>`:""}
+    ${liveSlot()}<div class="camera" hidden><video playsinline muted></video><canvas></canvas></div>
+    <div id="range" aria-hidden="true" hidden><i></i></div>
+    <div class="counterRow">${ico('repDown','minus','ลดหนึ่งครั้ง')}<div><output id="repCount">0</output><small> ครั้ง${both(id)?" / ข้าง":""}</small></div>${ico('repUp','plus','เพิ่มหนึ่งครั้ง')}</div>
+    <small id="scanTiming"></small><div id="repBars" aria-hidden="true"></div>
+    <div id="formReview"></div>
+    <output id="angle">ยังไม่ได้เปิดกล้อง · กด + หรือ − เพื่อนับเอง</output>
+    ${db.voice.muted?"<small>โค้ชปิดเสียงอยู่ · เปิดจากไอคอนลำโพงก่อนเริ่มสแกน</small>":toggle("repTone","เสียงสั้นเมื่อกล้องนับได้ 1 ครั้ง",db.voice.repTone!==false)}
+    ${btn("camera","เปิดกล้องในเครื่อง","primary wide",'id="camButton"')}
+    <div class="row">${input("scanTarget","เป้าครั้ง",goal,1,99,1,true)}${btn("zeroReps","นับใหม่","grow flat")}</div>
+    ${linked?(both(id)?"<p>สลับฝั่งแล้วตรวจว่าครบทั้งสองข้าง ใช้จำนวนต่อข้างที่ทำได้ทั้งสองฝั่ง</p>":toggle("autoSave","ครบเป้าแล้วบันทึกและพักอัตโนมัติ",false)+'<small id="scanAdvice"></small>')+btn("applyReps","ใช้จำนวนนี้ในเซ็ต","wide outline"):""}
+    <small>${guide[2]} → ${guide[3]} → ${guide[4]} • ไม่ต้องฝืนช่วงข้อเพื่อให้เครื่องนับ</small>
+    <p>วัดแนวข้อ 2 มิติเท่าที่เห็น มุมกล้อง แสง เสื้อผ้า และการบังตัวทำให้นับพลาดได้ ระบบตรวจได้เฉพาะบางจุด ไม่วินิจฉัยหรือยืนยันความปลอดภัย</p>
+    <small>ไม่เก็บหรือส่งเฟรม ปิดกล้องเมื่อปิดหน้าต่างหรือสลับแอป หากรู้สึกเจ็บให้หยุดทันที</small>
+    <details><summary>ตรวจด้วยตัวเอง</summary>
+    ${toggle("position",exercises[id][3],false)}${toggle("caution","หลีกเลี่ยงการ"+exercises[id][4],false)}${toggle("control","คุมความเร็วและหายใจได้ ไม่เจ็บ",false)}
+    ${btn("move:"+id,"ดูตัวอย่าง "+exercises[id][0],"wide")}</details></div>`);
+ pendingReview=null;
+ scanning={id,reps:[],shorts:0,faults:{},total:0,linked,canAuto:false,handle:$("#repCount"),spokeAt:0,reached:false};
+ if(linked)syncScanLoad();
+}
+function syncScanLoad(){
+ if(!scanning?.linked||!$("#kg"))return;
+ const id=scanning.id,field=$("#scanKg"),kg=$("#kg");
+ if(field){
+   if(kg.value!==field.value){
+      kg.value=field.value;
+      kg.dispatchEvent(new Event("input",{bubbles:true}));
+   }
+   $("#scanLoad").textContent=kg.value?weightNote(id,kg.valueAsNumber,db.profile.barMass):"";
+ }
+ const opt=$("#autoSave");
+ if(!opt)return;
+ scanning.canAuto=kg.value!==""&&kg.checkValidity()&&validWeight(id,kg.valueAsNumber);
+ opt.disabled=!scanning.canAuto;
+ if(opt.disabled)opt.checked=false;
+ $("#scanAdvice").textContent=opt.disabled?"กรอกน้ำหนักที่ใช้ให้ถูกต้องก่อนเปิดบันทึกอัตโนมัติ":"เก็บจำนวนครั้ง มุมข้อและจังหวะเฉลี่ยในเครื่อง เว้น RIR ไว้ให้แก้หลังเซ็ตได้";
+}
+function updateReps(change,automatic=false) {
+ const s=scanning;
+ if(!s||!s.handle.isConnected)return;
+ s.total=Math.min(999,Math.max(0,s.total+change));
+ s.handle.textContent=s.total;
+ const target=$("#scanTarget");
+ const hit=target.checkValidity()&&s.total>=Number(target.value);
+ const first=hit&&!s.reached;
+ s.reached=hit;
+ if(!automatic||!first)return;
+ if(s.canAuto&&$("#autoSave")?.checked&&db.active?.since&&db.active.list[db.active.index]===s.id&&s.total===Number(target.value)&&!busy){
+    const total=s.total;
+    if(s.motion)db.active.measurement=s.motion;
+    const seen=reviewOf(s),camera=s.reps.length;
+    busy=true;
+    close();
+    pendingReview=seen.length&&camera?seen:null;
+    $("#reps").value=total;
+    addSet(true).catch(()=>toast("บันทึกอัตโนมัติไม่ได้ ตรวจข้อมูลอีกครั้ง")).finally(()=>{busy=false});
+ }else {
+    coach("counted",true);
+    $("#angle").textContent="ถึงเป้าแล้ว · ตรวจจำนวนก่อนบันทึก";
+ }
+}
+const reviewList=lines=>`<ul class="review">${lines.map(x=>`<li>${x}</li>`).join("")}</ul>`;
+const reviewOf=s=>reviewReps(s.id,s.reps,s.shorts,s.faults);
+function showMotion(s,live){
+ const bar=$("#range");
+ bar.hidden=live.at===null;
+ if(live.at!==null){bar.firstElementChild.style.width=live.at*80+"%";bar.classList.toggle("hit",live.at>=1)}
+ if(live.short){s.shorts++;$("#scanTiming").textContent="ขยับถึง "+live.short+"% ของระยะนับ ครั้งนี้ยังไม่นับ"}
+ if(live.fault)s.faults[live.fault]=(s.faults[live.fault]||0)+1;
+ if(live.rep){
+   s.reps.push(live.rep);
+   $("#repBars").innerHTML=s.reps.slice(-20).map(r=>`<i style="height:${Math.round(Math.min(1.5,r.reach)/1.5*100)}%"></i>`).join("");
+ }
+ if(live.rep||live.short||live.fault)$("#formReview").innerHTML="<b>จากกล้อง</b>"+reviewList(reviewOf(s));
+}
+function scanEvent(event) {
+ const s=scanning;
+ if(!s||!s.handle.isConnected)return;
+ if(event.live){showMotion(s,event.live);return;}
+ if(event.rep){
+   if(s.total>=999)return;
+   if(!db.voice.muted&&$("#repTone")?.checked&&!repFeedback())$("#repTone").checked=false;
+   s.motion=addCycle(s.motion,event.cycle);
+   const last=s.reps.at(-1),t=last&&tempo(s.id,last);
+   if(s.motion||t){
+     $("#scanTiming").textContent=(t?`ผ่อน ${t.lower} · ค้าง ${t.hold} · ออกแรง ${t.lift} วินาที`:"")+(!s.motion?"":" · เฉลี่ย "+(s.motion.seconds/s.motion.cycles).toFixed(1)+" วินาทีต่อรอบ · "+s.motion.minAngle+"–"+s.motion.maxAngle+"°");
+   }
+   updateReps(1,true);
+ }
+ else if(event.cue&&(!s.spokeAt||Date.now()-s.spokeAt>4500)){
+    coach(event.cue,true);
+    s.spokeAt=Date.now();
+ }
+}
+function validWeight(id,kg){
+ return loadType(id)==="body"?kg===0:loadType(id)==="bar"?kg>=(db.profile.barMass||.01):kg>0;
+}
+function increment(id){
+ return loadType(id)==="bar"?(db.profile.plateStep?roundKg(2*db.profile.plateStep):null):db.profile.dumbStep;
+}
+function weightBlock(id,week,easy,active=false){
+ const type=loadType(id),step=increment(id);
+ const {text,previous,next}=loadAdvice(id,db.log,week,easy,step);
+ return `<div class="weightHelp"><small>${loadLabel[type]}</small>
+ ${active&&type!=="body"?'<output id="weightDetail"></output>':""}
+ ${previous?`<small>ครั้งก่อน ${previous.reps} ครั้ง × ${previous.kg} กก. · RIR ${previous.rir??"ยังไม่ระบุ"}</small>`:""}
+ ${active&&type!=="body"?`<div class="row adjust">${previous?.kg?btn("useKg:"+previous.kg,"ใช้เดิม "+previous.kg,"compact"):""}${next?btn("useKg:"+next,"ลอง "+next,"compact"):""}${step?btn("kgStep:-1","− "+step,"compact")+btn("kgStep:1","+ "+step,"compact"):""}${btn("loadSettings","ตั้งน้ำหนัก","link")}</div>`:""}
+ <details ${!active?"open":""}><summary>ควรใช้กี่กิโลกรัม</summary><p>${text}</p>
+ <small>เพิ่มเมื่อทำครบช่วงบนด้วยฟอร์มดีและเหลือแรงมากกว่าเป้า 2 ครั้งฝึกติดกันเท่านั้น ไม่มีการประเมินจากรูปหรือการลองยกสูงสุด</small></details></div>`
+}
+function refreshWeight(){
+ const kg=$("#kg"),detail=$("#weightDetail"),a=db.active;
+ if(!kg||!a)return;
+ const id=a.list[a.index],n=kg.valueAsNumber;
+ if(detail)detail.textContent=kg.value?weightNote(id,n,db.profile.barMass):"";
+ kg.setCustomValidity(kg.value&&!validWeight(id,n)?(loadType(id)==="body"?"กรอก 0 สำหรับน้ำหนักตัว":"กรอกน้ำหนักที่ยกจริง รวมบาร์เมื่อใช้บาร์เบล"):"");
+}
+function editLogged(i) {
+ const s=db.active?.sets[i];if(!s)return;
+ modal("ตรวจเซ็ต",`<h3>${exercises[s.id][0]}</h3>
+ <form id="editSet" data-index="${i}"><div class="fields">${input("fixReps","ครั้ง",s.reps,1,999,1,true)}${input("fixKg","กก.",s.kg,0,500,.01,true)}${input("fixRir","RIR",s.rir,0,10,1,false)}</div>
+ <small>${loadLabel[loadType(s.id)]} · หากไม่ทราบ RIR ให้เว้นว่าง</small>
+ ${toggle("fixCheck","คุมท่าได้และไม่เจ็บ",!!s.checked)}
+ <button class="wide primary">บันทึกที่แก้ไข</button></form>`)
 }
 function planOptions() {
   modal(
@@ -1063,6 +1676,7 @@ document.addEventListener("submit", async (e) => {
         lockedData = null;
         today();
         render();
+        resumeLink();
         break;
       case "protectForm":
         if (val("pass") !== val("pass2")) return toast("รหัสไม่ตรงกัน");
@@ -1090,18 +1704,53 @@ document.addEventListener("submit", async (e) => {
         nav(0);
         break;
       }
+      case "editSet":{
+        const s=db.active?.sets[Number(e.target.dataset.index)];
+        if(!s||(s.bar?number("fixKg")<s.bar:!validWeight(s.id,number("fixKg"))))return toast("ตรวจน้ำหนักอีกครั้ง");
+        Object.assign(s,{reps:number("fixReps"),kg:number("fixKg"),rir:number("fixRir"),checked:$("#fixCheck").checked});
+        if(s===db.active.sets.at(-1)&&db.active.restEnd!==null)db.active.draft=[String(s.reps),String(s.kg),""];
+        await persist();close();render();break;
+      }
+      case "loadForm":
+        for(const key of ["barMass","plateStep","dumbStep"]){
+          if(!val(key))delete db.profile[key];
+          else db.profile[key]=number(key);
+        }
+        await persist();close();render();break;
+      case "bulkForm":{
+        const p=bulkDraft();
+        if(p.bulk&&p.planBase&&!isAdult(p))return toast("คำนวณเป้าเฉพาะผู้ใหญ่ เว้นช่องพลังงานว่างได้");
+        db.profile=p;
+        await persist();close();render();break;
+      }
+      case "weighForm":
+        saveWeight(number("weighKg"));
+        await persist();close();render();toast("บันทึกน้ำหนักวันนี้แล้ว");break;
+      case "labelForm":{
+        const labelKcal=number("labelKcal"),labelProtein=number("labelProtein");
+        if(labelProtein*4>labelKcal+5)return toast("ตรวจหน่วยโปรตีนและพลังงานให้ตรงกับปริมาณที่กิน");
+        db.meals.push({date:dayKey(),labelKcal,labelProtein});reopenDay();
+        await persist();close();render();toast("บันทึกมื้อจากฉลากแล้ว");break;
+      }
+      case "portionForm":
+        reopenDay();
+        db.meals.push(mealInput());
+        await persist();close();render();toast("บันทึกมื้อวันนี้ในเครื่องแล้ว");break;
       case "setForm":
         await addSet();
         break;
-      case "manualForm":
+      case "manualForm": {
+        const opened=Number(e.target.dataset.opened);
+        const t=new Date(val("at")).getTime();
         await collectHR([
           hr.parse({
-            at: new Date(val("at")).getTime(),
+            at:Math.floor(opened/1000)*1000===t?opened:t,
             bpm: number("bpm"),
             source: "manual",
           }),
         ]);
         break;
+      }
       case "checkForm": {
         if (!val("talk") || !val("energy") || !val("hunger"))
           return toast("เลือกระดับการพูด แรง และความหิวให้ครบ");
@@ -1113,7 +1762,7 @@ document.addEventListener("submit", async (e) => {
           hunger: val("hunger"),
           kg: number("weight"),
         };
-        db.checks = db.checks.filter((y) => y.date !== x.date).concat(x);
+        db.checks = db.checks.filter((y) => y.date !== x.date).concat(x);saveWeight(x.kg);
         if (x.effort >= 8 || x.talk === "hard") db.profile.easy = true;
         await persist();
         close();
@@ -1138,6 +1787,18 @@ document.addEventListener("submit", async (e) => {
   }
 });
 document.addEventListener("input", (e) => {
+ if(e.target.closest("#bulkForm")){displayBulk();return;}
+ if(e.target.closest("#portionForm")){displayEstimate();return;}
+ if(e.target.id==="scanKg"){syncScanLoad();return;}
+ if(e.target.id==="find"){
+   const term=e.target.value.trim().toLowerCase();
+   let seen=0;
+   for(const item of document.querySelectorAll(".catalog .move")){
+     item.hidden=!item.textContent.toLowerCase().includes(term);
+     if(!item.hidden)seen++;
+   }
+   $("#emptySearch").hidden=seen>0;return;
+ }
   if (e.target.id === "frame") {
     const f = e.target,
       up = Number(f.value) >= Number(f.dataset.last || 0);
@@ -1148,6 +1809,8 @@ document.addEventListener("input", (e) => {
   }
   const a = db?.active;
   if (a && e.target.closest("#setForm")) {
+    refreshWeight();
+    a.formOK=!!$("#formOK")?.checked;
     a.draft = ["reps", "kg", "rir"].map((id) =>
       /^\d{0,3}(?:\.\d{0,2})?$/.test(val(id)) ? val(id) : "",
     );
@@ -1155,18 +1818,50 @@ document.addEventListener("input", (e) => {
   }
 });
 document.addEventListener("change", async (e) => {
+  if(e.target.closest("#bulkForm")){displayBulk();return;}
+ if(e.target.id==="reportMove"){
+   progressMove=e.target.value;
+   $("#trend").innerHTML=exerciseTrend();
+   $("#reportMove")?.focus({preventScroll:true});return;
+ }
+ if(e.target.id==="scanKg"){syncScanLoad();return;}
+ if(e.target.id==="repTone"){
+   db.voice.repTone=e.target.checked;if(e.target.checked)unlockTone();void persist();return;
+ }
+ if(e.target.id==="scanChoice"){scan(e.target.value);return;}
+  if(e.target.id==="dishId"){displayEstimate();return;}
   const f = e.target.files?.[0];
   if (!f) return;
   try {
+    if (e.target.id === "matchFile")await matchFile(f);
+    if (e.target.id === "healthFile") {
+      previewHealth = null;
+      const preview = $("#preview");
+      preview.innerHTML = "";
+      if (f.size > 5000000) throw Error();
+      const read = parseHealth(await f.text());
+      if (!preview.isConnected) return;
+      previewHealth = read;
+      preview.innerHTML = `<p>${Object.keys(read.metrics).map((k) => healthInfo[k][0]).join(", ") || "ไม่มีค่ารายวัน"}</p>
+ <p>${read.workouts.length} Workout · ${read.pulse.length} ค่า BPM · ส่งออก ${when(read.at)}</p>${btn("saveHealth", "นำเข้าข้อมูลนี้", "wide primary")}`;
+    }
     if (e.target.id === "csvFile") {
       previewHR = null;
       $("#preview").innerHTML = "";
       if (f.size > 1000000 || !f.name.toLowerCase().endsWith(".csv"))
         throw Error();
-      previewHR = parseHR(await f.text());
-      if (!$("#preview")) return;
+      const preview=$("#preview");
+      const request=Symbol();
+      preview.request=request;
+      const parsed=parseHR(await f.text());
+      if (!preview.isConnected||preview.request!==request)return;
+      previewHR=parsed;
+      const observed=summarizePulse(parsed);
+      const affected=[...db.log,...db.cardio,...[db.active||db.timer].filter(Boolean)].map(a=>[a,samplesBetween(parsed,a.start,a.end??Date.now()).length]).filter(([,n])=>n>0);
       $("#preview").innerHTML =
-        `<p>${previewHR.length} ค่า · ${when(previewHR[0].at)} ถึง ${when(previewHR.at(-1).at)}</p>${btn("importHR", "นำเข้าการฝึกนี้", "wide primary")}`;
+        `<p>${previewHR.length} ค่า · ${sampleTime(previewHR[0].at)} ถึง ${sampleTime(previewHR.at(-1).at)}</p>
+        <p>${observed.min}–${observed.max} BPM · เฉลี่ย ${observed.avg} BPM</p>
+        <small>${affected.length?"ตรงกับเวลาในสมุดฝึก "+affected.map(([a,n])=>titles[a.kind]+" ("+n+" ค่า)").join(", "):"ยังไม่มีการฝึกในสมุดตรงกับเวลานี้ ตรวจเขตเวลาและวันที่ก่อนยืนยัน"}</small>${btn("importHR", "นำเข้าการฝึกนี้", "wide primary")}`;
     }
     if (e.target.id === "backup") {
       if (f.size > 65000000 || !f.name.toLowerCase().endsWith(".json"))
@@ -1318,6 +2013,8 @@ document.addEventListener("click", async (e) => {
       case "doReset":
         busy = true;
         try {
+          await link.cloud?.leave(false).catch(() => {});
+          localStorage.removeItem(syncKey);
           await reset();
           resetChannel?.postMessage("cleared");
           location.reload();
@@ -1330,12 +2027,23 @@ document.addEventListener("click", async (e) => {
         const date = weekDate(d);
         modal(
           "ก่อนเริ่มฝึก",
-          `<h3>${titles[currentKind()]} · Week ${pad(w)}</h3><p>${date === dayKey() ? "" : "กำลังเลือกแผนวันที่ " + short(date) + " แต่จะบันทึกตามเวลาที่ฝึกจริง "}${db.profile.place === "home" ? "ฝึกที่บ้าน · ตรวจพื้นที่และความมั่นคงของอุปกรณ์ก่อนเริ่ม" : "รอบเช้า 06:00–09:00 น. ปิดวันอาทิตย์และวันหยุดราชการ"}</p><p>ใช้น้ำหนักเบาก่อน หายใจออกเมื่อออกแรง ไม่กลั้นหายใจ</p><p>${stopInfo}</p>${btn("begin", "เริ่มวอร์มอัป", "primary wide")}${btn("easy", "ปรับความหนัก", "wide flat")}`,
+          `<h3>${titles[currentKind()]} · Week ${pad(w)}</h3><p>${date === dayKey() ? "" : "กำลังเลือกแผนวันที่ " + short(date) + " แต่จะบันทึกตามเวลาที่ฝึกจริง "}${db.profile.place === "home" ? "ฝึกที่บ้าน · ตรวจพื้นที่และความมั่นคงของอุปกรณ์ก่อนเริ่ม" : "รอบเช้า 06:00–09:00 น. ปิดวันอาทิตย์และวันหยุดราชการ"}</p><p>ใช้น้ำหนักเบาก่อน หายใจออกเมื่อออกแรง ไม่กลั้นหายใจ</p><p>${stopInfo}</p>
+ ${toggle("startCoach",db.voice.name===studio?"US Coach · บอกเซ็ต พัก และท่าถัดไป":"เปิดเสียงโค้ชระหว่างฝึก",!db.voice.muted)}
+ ${toggle("startAwake","ขอเปิดจอค้างขณะฝึก",!!db.voice.awake)}
+ <small>ลองฟังผ่าน AirPods ก่อนฝึก • iOS อาจหยุดเสียงเมื่อล็อกจอ</small>
+ ${btn("previewStart",icon("play")+" ลองเสียงเตือนพัก","flat wide")}
+ ${btn("begin", "เริ่มวอร์มอัป", "primary wide")}${btn("easy", "ปรับความหนัก", "wide flat")}`,
         );
         break;
       }
+      case "solo":
+        modal("ฝึกท่าเดียว",`<h3>${exercises[arg][0]}</h3><p>${locations[db.profile.place]} · อุ่นร่างกายก่อนเสมอ การฝึกแยกจะลงประวัติแต่ไม่เพิ่มยอดโปรแกรมประจำสัปดาห์</p>
+        ${toggle("startCoach","เปิดเสียงโค้ชระหว่างฝึก",!db.voice.muted)}
+        ${toggle("startAwake","ขอเปิดจอค้างขณะฝึก",!!db.voice.awake)}
+        <p>${stopInfo}</p>${btn("begin:"+arg,"เริ่มวอร์มอัป","wide primary")}`);
+        break;
       case "begin":
-        await start();
+        await start(arg);
         break;
       case "pause":
         if (!t) break;
@@ -1343,7 +2051,11 @@ document.addEventListener("click", async (e) => {
           t.elapsed = elapsed(t);
           t.since = null;
           stopVoice();
-        } else t.since = Date.now();
+        } else {
+          t.since = Date.now();
+          if(a && a.restEnd===null)coach(a.part==="sets"?a.list[a.index]:a.part,true);
+        }
+        syncLock();
         await persist();
         render();
         break;
@@ -1356,9 +2068,18 @@ document.addEventListener("click", async (e) => {
           coach(a.list[0], true);
         }
         break;
+      case "restTalk":
+        if (arg !== "hard") {
+          toast("เริ่มเมื่อคุณรู้สึกพร้อมเอง ยังเหนื่อยให้พักเพิ่มได้");
+          break;
+        }
+        toast("พักเพิ่ม 30 วินาที แล้วลองพูดอีกครั้ง");
+      // falls through
       case "moreRest":
         if (a?.restEnd) {
           a.restEnd += 30000;
+          a.warnedAt=null;
+          coach("plus",true);
           await persist();
           tick();
         }
@@ -1417,6 +2138,7 @@ document.addEventListener("click", async (e) => {
       case "filter":
         libraryFilter = arg;
         render();
+        $(".categoryList .active")?.scrollIntoView({block:"nearest",inline:"center"});
         break;
       case "move":
         move(arg);
@@ -1425,15 +2147,54 @@ document.addEventListener("click", async (e) => {
         if (animation) stopDemo();
         else animate();
         break;
-      case "scan":
-        scan();
+      case "editSet": editLogged(n);break;
+      case "kgStep":
+      case "useKg":{
+        if(!a||!$("#kg"))break;
+        const x=action==="useKg"?n:roundKg((number("kg")||0)+n*increment(a.list[a.index]));
+        $("#kg").value=Math.max(0,Math.min(500,x));
+        $("#kg").dispatchEvent(new Event("input",{bubbles:true}));
         break;
+      }
+      case "loadSettings":
+        modal("ตั้งน้ำหนักอุปกรณ์",`<form id="loadForm">
+        ${input("barMass","บาร์เปล่า รวมตัวล็อก (กก.)",db.profile.barMass,.01,100,.01)}
+        ${input("plateStep","แผ่นเล็กสุดต่อข้าง (กก.)",db.profile.plateStep,.01,50,.01)}
+        ${input("dumbStep","ขั้นน้ำหนักดัมบ์เบลต่อลูก (กก.)",db.profile.dumbStep,.01,50,.01)}
+        <p>ดูเลขที่อุปกรณ์จริง เว้นว่างถ้าไม่ทราบ ติดแผ่นสองด้านเท่ากันและล็อกให้แน่น</p>
+        <button class="wide primary">บันทึก</button></form>`);break;
+      case "repUp":updateReps(1);break;
+      case "repDown":updateReps(-1);break;
+      case "zeroReps":Object.assign(scanning,{motion:null,reps:[],shorts:0,faults:{}});$("#repBars").innerHTML=$("#formReview").innerHTML="";$("#scanTiming").textContent="";stopCamera("พร้อมเริ่มใหม่");updateReps(-999);break;
+      case "applyReps":{
+        if(!scanning?.linked||!scanning.total)return toast("ยังไม่มีครั้งที่นับได้");
+        if(!a||a.part!=="sets"||a.list[a.index]!==scanning.id||a.restEnd!==null)return toast("เซ็ตนี้เปลี่ยนแล้ว");
+        const value=scanning.total;
+        if(scanning.motion)a.measurement=scanning.motion;else delete a.measurement;
+        const seen=reviewOf(scanning),camera=scanning.reps.length;
+        close();
+        pendingReview=seen.length&&camera?seen:null;
+        $("#reps").value=value;
+        $("#reps").dispatchEvent(new Event("input",{bubbles:true}));
+        $("#rir").focus();
+        break;
+      }
+      case "scan":
+        scan(arg);
+        break;
+      case "sensors":sensorHub();break;
+      case "toScan":
+        if(a?.part==="sets"&&!a.restEnd&&a.since)nav(0);
+        scan(arg);break;
       case "camera":
-        startCamera();
+        if($("#repTone")?.checked&&!unlockTone()){
+          $("#repTone").checked=false;toast("เครื่องนี้ไม่รองรับเสียงนับสั้น")
+        }
+        void startCamera(scanning.id,scanEvent);
         break;
       case "cameraOff":
         stopCamera();
-        break;
+        stopVoice();break;
       case "voice":
         voiceOptions();
         break;
@@ -1441,6 +2202,16 @@ document.addEventListener("click", async (e) => {
         refreshVoices();
         if (!voices.length) toast("ยังไม่พบเสียงอังกฤษในเครื่อง ใช้ US Coach ได้");
         break;
+      case "previewStart":
+        if(db.voice.name===studio||!db.voice.name)playClip("ten",db.voice.rate,toast);
+        else speak(voiceList().find(x=>x.voiceURI===db.voice.name),db.voice.rate,script.ten);
+        break;
+      case "testRest": {
+        const ids=["rest75","ten","go","next_squat"];
+        if(val("chosen")===studio)playClip(ids,number("rate"),toast);
+        else speak(voices[number("chosen")], number("rate"),ids.map(x=>script[x]).join(" "));
+        break;
+      }
       case "testVoice":
         if (val("chosen") === studio)
           playClip(previewCue, number("rate"), toast);
@@ -1458,6 +2229,8 @@ document.addEventListener("click", async (e) => {
               : voices[number("chosen")].voiceURI,
           rate: number("rate"),
           muted: !$("#coachEnabled").checked,
+          awake: $("#optAwake").checked,
+          repTone:db.voice.repTone!==false,
         };
         stopVoice();
         await persist();
@@ -1468,6 +2241,11 @@ document.addEventListener("click", async (e) => {
       case "speak":
         coach(arg);
         break;
+      case "image":pictureLab(arg);break;
+      case "tryPhoto":void matchFile(arg);break;
+      case "showRef":showRef(arg);break;
+      case "amount":$("#portions").value=n;displayEstimate();break;
+      case "portion":portion(n);break;
       case "foodTab":
         foodTab = n;
         render();
@@ -1477,13 +2255,35 @@ document.addEventListener("click", async (e) => {
         foodTab = 0;
         render();
         break;
+      case "bulk":settingsBulk();break;
+      case "weigh":weighIn();break;
+      case "useObserved":{
+        const value=review(db).proposal;if(value)$("#planBase").value=value;
+        displayBulk();break;}
+      case "labelMeal":
+        modal("มื้อเพิ่มเติม",`<form id="labelForm"><p>กรอกยอดตามปริมาณที่กินจริง หลีกเลี่ยงการนับซ้ำกับเมนูที่บันทึกไปแล้ว</p>
+        ${input("labelKcal","พลังงาน (kcal)","",1,5000,1,true)}
+        ${input("labelProtein","โปรตีน (กรัม)","",0,400,.1,true)}
+        <button class="primary wide">บันทึกวันนี้</button></form>`);break;
+      case "completeDay":{
+        const done=db.completeDays?.includes(dayKey());
+        reopenDay();
+        if(!done&&db.meals.some(x=>x.date===dayKey()))db.completeDays.push(dayKey());
+        await persist();render();break;
+      }
+      case "boostHalf":
+      case "boost":
+        reopenDay();
+        db.meals.push({date:dayKey(),boost:n,portions:action==="boostHalf"?.5:1});
+        await persist();render();toast("บันทึกชุดเสริมวันนี้แล้ว");break;
       case "eat":
+        reopenDay();
         db.meals.push({ date: dayKey(), id: n });
         await persist();
         render();
         toast("บันทึก " + food[n][0] + " แล้ว");
         break;
-      case "uneat":
+      case "uneat":reopenDay();
         db.meals.splice(n, 1);
         await persist();
         render();
@@ -1526,6 +2326,58 @@ document.addEventListener("click", async (e) => {
       case "csv":
         csv();
         break;
+      case "update":
+        navigator.serviceWorker.addEventListener("controllerchange", () => location.reload(), { once: true });
+        (await navigator.serviceWorker.getRegistration())?.waiting?.postMessage("update");
+        break;
+      case "sync":
+        syncPanel();
+        break;
+      case "syncIn":
+        void signInLink(); // Not awaited: the page stays usable while the Google window is open.
+        break;
+      case "syncOut":
+      case "syncWipe":
+        try {
+          await link.cloud.leave(action === "syncWipe");
+          toast(action === "syncWipe" ? "ลบข้อมูลบน Google แล้ว ออกจากระบบบน iPhone ด้วยเพื่อไม่ให้ส่งใหม่" : "ออกจากระบบแล้ว");
+        } catch {
+          syncFailed("ทำรายการไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่");
+        }
+        break;
+      case "health":
+        importHealth();
+        break;
+      case "healthSpan":
+        healthSpan = n;
+        $("#health").innerHTML = healthPanel();
+        $(`[data-do="healthSpan:${n}"]`).focus({ preventScroll: true });
+        break;
+      case "saveHealth": {
+        if (!previewHealth) break;
+        const { format, pulse, ...next } = previewHealth;
+        const known = new Set(db.pulse.map((x) => x.at)),
+          added = pulse.filter((x) => !known.has(x.at));
+        if (known.size + added.length > 100000) {
+          toast("ชีพจรเกิน 100,000 ค่า ไม่มีการแก้ไขข้อมูล");
+          break;
+        }
+        db.health = mergeHealth(db.health, next);
+        db.pulse = [...db.pulse, ...added.map((x) => ({ ...x, source: "imported" }))].sort((x, y) => x.at - y.at);
+        previewHealth = null;
+        const saved = await persist();
+        close();
+        nav(4);
+        if (saved !== false) toast("นำเข้าในเครื่องแล้ว ลบไฟล์ที่ส่งมาได้เลย");
+        break;
+      }
+      case "dropHealth":
+        delete db.health;
+        await persist();
+        close();
+        render();
+        toast("ลบข้อมูลสุขภาพแล้ว ชีพจรในประวัติฝึกยังอยู่");
+        break;
       case "importHR":
         if (previewHR) await collectHR(previewHR);
         break;
@@ -1564,6 +2416,13 @@ function updateConnection() {
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker
     .register("./sw.js", { scope: "./" })
+    .then((r) => {
+      const offer = () => {
+        if (r.waiting && navigator.serviceWorker.controller) $("#update").hidden = false;
+      };
+      offer();
+      r.addEventListener("updatefound", () => r.installing?.addEventListener("statechange", offer));
+    })
     .then(() => navigator.serviceWorker.ready)
     .then(() => {
       ready = true;
@@ -1577,10 +2436,12 @@ if ("serviceWorker" in navigator) {
 window.addEventListener("online", updateConnection);
 window.addEventListener("offline", updateConnection);
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden) stopCamera();
+  syncLock();
+  if (document.hidden) {stopCamera();releaseTone();stopVoice()}
   else tick();
 });
-window.addEventListener("pagehide", stopCamera);
+window.addEventListener("pagehide", () => { stopCamera();releaseTone(); keepAwake(false); });
+window.addEventListener("pageshow", syncLock);
 window.addEventListener("pagehide", stopVoice);
 setInterval(tick, 300);
 async function init() {
@@ -1595,6 +2456,7 @@ async function init() {
     if (!db.voice.muted && db.voice.name !== studio) voiceList();
     today();
     render();
+    resumeLink();
   } catch {
     main.innerHTML =
       "<h1>เปิดข้อมูลไม่ได้</h1><p>ตรวจว่าเบราว์เซอร์อนุญาตให้บันทึกข้อมูล แล้วเปิดใหม่ ข้อมูลเดิมยังไม่ถูกลบ</p>";

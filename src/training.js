@@ -1,3 +1,4 @@
+import { extra } from "./extra-moves.js";
 export const phases = [
   [
     "Foundation",
@@ -17,6 +18,7 @@ export const phases = [
 ];
 export const days = ["จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์", "อาทิตย์"];
 export const titles = {
+  Q:"Single drill",
   A: "Full Body A",
   B: "Full Body B",
   U: "Upper Body",
@@ -204,7 +206,7 @@ export const exercises = {
     "raise",
   ],
 };
-export const both = (id) => ["row", "split", "thigh", "squeeze"].includes(id);
+export const both = (id) => ["row", "split", "thigh", "squeeze", "lunge","lateral","deadbug","bird","march","step","ankle"].includes(id);
 export const gym = `<details><summary>อุปกรณ์และเวลาเปิดศูนย์</summary>
 <p>รอบเช้า จันทร์–เสาร์ 06:00–09:00 น. ปิดวันอาทิตย์และวันหยุดราชการ เช็กประกาศก่อนเดินทาง แอปไม่ได้ตรวจวันหยุดอัตโนมัติ</p>
 <b>เห็นในภาพของเทศบาล</b><p>ดัมบ์เบลพร้อมชั้น ม้านั่งปรับระดับ ลู่วิ่ง จักรยานนั่งพิง ในคลิปยังเห็นบาร์ตรงและเครื่องฝึกขาแบบมีลูกกลิ้ง ภาพไม่ยืนยันว่าวันนี้เปิดใช้ได้ทุกชิ้น</p>
@@ -292,6 +294,7 @@ Object.assign(exercises, {
     "w",
   ],
 });
+Object.assign(exercises,extra);
 export const equipment = { db: "ดัมบ์เบล", bar: "บาร์เบล", pull: "บาร์โหน" };
 export const locations = { gym: "ฟิตเนส", home: "บ้าน" };
 export function sessionList(kind, place, gear) {
@@ -315,36 +318,37 @@ export function sessionList(kind, place, gear) {
 }
 export function alternatives(id, place, gear) {
   const candidates = {
-    squat: ["air", "split"],
-    air: ["squat", "split"],
-    floor: ["wall"],
-    wall: ["floor", "kneePush"],
-    row: ["w", "thigh"],
-    thigh: ["w", "assisted"],
-    bridge: ["freehinge", "hinge"],
-    curl: ["barcurl", "squeeze"],
-    hinge: ["freehinge", "bridge"],
-    pullover: ["w", "thigh"],
-    split: ["air", "bridge"],
-    raise: ["seated", "split"],
-    press: ["wall"],
-    w: ["thigh", "reverse"],
+    lunge:["split","air","lateral"],sumo:["air","squat"],lateral:["sumo","lunge","step"],
+    deadbug:["bird","bridge"],bird:["deadbug","cat"],cat:["bird","freehinge"],
+    sideRaise:["w","press"],barRow:["thigh","w","assisted"],pushup:["kneePush","wall","floor"],
+    curlUp:["curl","squeeze","barcurl"],march:["ankle","step"],step:["march","lateral"],
+    barRdl:["freehinge","hinge","bridge"], rear:["reverse","w","barRow"],ankle:["march","seated"],
+    squat: ["air", "split","sumo","lunge"],
+    air: ["squat", "split","sumo","lateral"],
+    floor: ["wall","kneePush","pushup"],
+    wall: ["floor", "kneePush","pushup"],
+    row: ["w", "thigh","barRow","rear"],
+    thigh: ["w", "assisted","barRow","rear"],
+    bridge: ["freehinge", "hinge","deadbug","bird"],
+    curl: ["barcurl", "squeeze","curlUp"],
+    hinge: ["freehinge", "bridge","barRdl","bird"],
+    pullover: ["w", "thigh","assisted","barRow"],
+    split: ["air", "bridge","lunge","lateral"],
+    raise: ["seated", "split","ankle","march"],
+    press: ["wall","sideRaise","pushup"],
+    w: ["thigh", "reverse","rear","barRow"],
     seated: ["raise"],
-    assisted: ["thigh", "w"],
-    barcurl: ["curl", "squeeze"],
-    freehinge: ["bridge"],
+    assisted: ["thigh", "w","barRow"],
+    barcurl: ["curl", "squeeze","curlUp"],
+    freehinge: ["bridge","barRdl","cat"],
     reverse: ["w"],
-    kneePush: ["wall"],
+    kneePush: ["wall","pushup"],
     squeeze: ["curl", "w"],
   };
-  return candidates[id].filter((k) => {
-    if (place === "gym") return !["barcurl", "assisted"].includes(k);
-    const equip = exercises[k][2];
-    return (
-      !equip.includes("ม้านั่ง") &&
-      (!equip.includes("ดัมบ์เบล") || gear.includes("db")) &&
-      (k !== "barcurl" || gear.includes("bar")) &&
-      (k !== "assisted" || gear.includes("pull"))
-    );
-  });
+  return candidates[id].filter(k=>available(k,place,gear));
+}
+export function available(k,place,gear){
+ const equip=exercises[k][2];
+ if(place==="gym")return !equip.includes("บาร์เบล")&&!equip.includes("บาร์โหน");
+ return !equip.includes("ม้านั่ง") && Object.entries(equipment).every(([id,name])=>!equip.includes(name)||gear.includes(id))
 }

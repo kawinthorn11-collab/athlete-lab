@@ -18,3 +18,7 @@ __pycache__/
 !docs/coach.json
 *.dat
 *.wav
+!docs/gallery.json
+
+xcuserdata/
+ios/App/GoogleService-Info.plist

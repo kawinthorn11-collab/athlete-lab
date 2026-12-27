@@ -10,7 +10,7 @@
     <meta name="referrer" content="no-referrer" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'"
+      content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' https://apis.google.com; frame-src https://athlete-lab-70987.firebaseapp.com; style-src 'self' 'unsafe-inline'; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; font-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'"
     />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Athlete Lab" />
@@ -50,9 +50,13 @@
         </div>
       </header>
       <div id="danger" role="alert"></div>
+      <div id="update" class="wrap" hidden>
+        <button type="button" data-do="update" class="primary wide">มีรุ่นใหม่ · กดเพื่ออัปเดต</button>
+      </div>
       <main id="main" class="wrap" tabindex="-1">
         <p>กำลังเปิดสมุดฝึกในเครื่อง…</p>
       </main>
+      <footer class="wrap credit">by <b>easymoneyawmsniper</b> · Kawinthorn</footer>
     </div>
     <nav aria-label="เมนูหลัก"></nav>
     <dialog aria-labelledby="dialogTitle"></dialog>

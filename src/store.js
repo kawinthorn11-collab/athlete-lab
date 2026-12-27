@@ -11,13 +11,19 @@ const timestamp = ms.refine(
 );
 const week = int(1, 12),
   move = z.enum(Object.keys(exercises)),
-  work = z.enum(Object.keys(series));
+  work = z.enum([...Object.keys(series),'Q']);
 const clock = { elapsed: ms, since: timestamp.nullable() };
+const measure = obj({cycles:int(1,999),seconds:num(.1,86400000),minAngle:int(0,180),maxAngle:int(0,180)}).refine(x=>x.minAngle<x.maxAngle);
 const set = obj({
   id: move,
   reps: int(1, 999),
   kg: num(0, 500),
-  rir: int(0, 10),
+  rir: int(0, 10).nullable(),
+  checked: z.boolean().optional(),
+  counted: z.boolean().optional(),
+  at: timestamp.optional(),
+  form: measure.optional(),
+  bar: num(.01,100).optional(),
   index: int(0, 4),
 });
 const place = z.enum(["home", "gym"]).default("gym");
@@ -32,16 +38,19 @@ const session = {
   week,
   kind: work,
   easy: z.boolean(),
-  list: z.array(move).length(5),
+  list: z.array(move).min(1).max(5),
   sets: z.array(set).max(15),
 };
 function validSession(s) {
+  if(s.list.length!==(s.kind==="Q"?1:5)||("index" in s&&s.index>=s.list.length))return false;
   const limit = dose(s.week, s.easy).sets;
   const counts = [0, 0, 0, 0, 0];
   let previous = -1;
   for (const set of s.sets) {
     if (
       set.id !== s.list[set.index] ||
+      (set.bar!=null && set.kg<set.bar) ||
+      (set.at!=null && (set.at<s.start || (s.end!=null && set.at>s.end))) ||
       set.index < previous ||
       ++counts[set.index] > limit
     )
@@ -67,6 +76,9 @@ const active = obj({
   index: int(0, 4),
   phaseAt: ms,
   restEnd: ms.nullable(),
+  warnedAt: ms.nullable().optional(),
+  measurement: measure.optional(),
+  formOK:z.boolean().optional(),
   draft: z.array(z.string().regex(/^\d{0,3}(?:\.\d{0,2})?$/)).length(3),
 }).refine(validSession);
 const check = obj({
@@ -89,6 +101,41 @@ export const hr = obj({
   bpm,
   source: z.enum(["manual", "imported"]),
 });
+const origin = z.string().min(1).max(200);
+const rising = (key) => (xs) => xs.every((x, i) => !i || x[key] > xs[i - 1][key]);
+const daily = (lo, hi) =>
+  obj({
+    source: origin,
+    at: timestamp,
+    days: z
+      .array(obj({ date, value: num(lo, hi) }))
+      .min(1)
+      .max(400)
+      .refine(rising("date")),
+  }).optional();
+const health = {
+  at: timestamp,
+  metrics: obj({
+    rhr: daily(20, 260),
+    hrv: daily(0, 1000),
+    resp: daily(1, 100),
+    steps: daily(0, 300000),
+    energy: daily(0, 30000),
+    sleep: daily(0, 24),
+    weight: daily(20, 400),
+  }),
+  workouts: z
+    .array(
+      obj({
+        start: timestamp,
+        end: timestamp,
+        kind: z.string().min(1).max(80),
+        kcal: num(0, 30000).optional(),
+        source: origin,
+      }).refine((x) => x.end >= x.start),
+    )
+    .max(5000),
+};
 const schema = obj({
   version: z.literal("athlete-lab-1"),
   profile: obj({
@@ -100,11 +147,20 @@ const schema = obj({
     age: int(1, 120).nullable(),
     kg: num(20, 400).nullable(),
     onboard: z.boolean(),
+    barMass:num(.01,100).optional(),
+    plateStep:num(.01,50).optional(),
+    dumbStep:num(.01,50).optional(),
+    bulk: z.boolean().optional(),
+    planBase: int(1000,8000).optional(),
+    surplus: z.union([z.literal(5),z.literal(10),z.literal(15)]).optional(),
+    adult: z.boolean().optional(),
   }),
   voice: obj({
     name: z.string().max(300),
     rate: num(0.5, 1.5),
     muted: z.boolean(),
+    awake: z.boolean().optional(),
+    repTone: z.boolean().optional(),
   }),
   active: active.nullable(),
   log: z
@@ -118,8 +174,14 @@ const schema = obj({
     .array(hr)
     .max(100000)
     .refine((xs) => xs.every((x, i) => !i || x.at > xs[i - 1].at)),
+  health: obj(health).optional(),
   checks: z.array(check).max(10000),
-  meals: z.array(obj({ date, id: int(0, food.length - 1) })).max(50000),
+  weights:z.array(obj({date,kg:num(20,400)})).max(10000).optional(),
+  completeDays:z.array(date).max(10000).optional(),
+  meals: z.array(z.union([
+    obj({ date,boost:int(0,6),portions:num(.25,2) }),
+    obj({date,labelKcal:int(1,5000),labelProtein:num(0,400)}).refine(x=>x.labelProtein*4<=x.labelKcal+5),
+    obj({ date, id: int(0, food.length - 1), portions:num(.1,5).optional(),extraOil:num(0,10).optional(), extraRice:int(0,500).optional(), extraEgg:int(0,6).optional(),extraMilk:int(0,1000).optional() })])).max(50000),
   photos: z
     .array(
       obj({
@@ -193,6 +255,15 @@ export function parseHR(text) {
     throw Error("range");
   return samples;
 }
+// Written by the iPhone app in ios/. The file is read here and never uploaded.
+const healthFile = obj({
+  format: z.literal("athlete-lab-health-1"),
+  ...health,
+  pulse: z.array(obj({ at: timestamp, bpm })).max(5000).refine(rising("at")),
+}).refine(
+  (d) => Object.keys(d.metrics).length || d.workouts.length || d.pulse.length,
+);
+export const parseHealth = (text) => healthFile.parse(JSON.parse(text));
 export const validate = (d) => schema.parse(d);
 let db,
   revision = 0,

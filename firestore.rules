@@ -1,0 +1,41 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Three small documents per person, always overwritten. No history is kept.
+    match /users/{uid}/live/{part} {
+      function owner() {
+        return request.auth != null && request.auth.uid == uid;
+      }
+      function whole(v, low, high) {
+        return v is int && v >= low && v <= high;
+      }
+      function time(v) {
+        return whole(v, 0, 4102444800000);
+      }
+      function phone(d) {
+        return d.keys().hasOnly(['bpm', 'measured', 'phase', 'sets', 'start', 'at'])
+          && (d.bpm == null || whole(d.bpm, 20, 260))
+          && (d.measured == null || time(d.measured))
+          && d.phase in ['idle', 'running', 'paused']
+          && whole(d.sets, 0, 999) && time(d.start) && time(d.at);
+      }
+      function mac(d) {
+        return d.keys().hasOnly(['name', 'reps', 'set', 'sets', 'state', 'at'])
+          && d.name is string && d.name.size() <= 80
+          && (d.reps == null || whole(d.reps, 0, 999))
+          && whole(d.set, 0, 99) && whole(d.sets, 0, 99)
+          && d.state in ['idle', 'scan', 'warm', 'set', 'rest', 'cool', 'paused']
+          && time(d.at);
+      }
+      function rest(d) {
+        return d.keys().hasOnly(['end', 'by', 'at'])
+          && time(d.end) && d.by in ['mac', 'phone'] && time(d.at);
+      }
+      allow read, delete: if owner();
+      allow create, update: if owner() && (
+        (part == 'phone' && phone(request.resource.data)) ||
+        (part == 'mac' && mac(request.resource.data)) ||
+        (part == 'rest' && rest(request.resource.data)));
+    }
+  }
+}

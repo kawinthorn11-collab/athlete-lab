@@ -14,35 +14,80 @@ const loading = fetch("./coach.json", { credentials: "omit" })
     recordings = data;
   })
   .catch(() => {});
+function releaseClip() {
+  player.onended = player.onerror = null;
+  if (url) URL.revokeObjectURL(url);
+  url=undefined;
+}
 export function stopVoice() {
   sequence++;
   window.speechSynthesis?.cancel();
   player.pause();
-  if (url) {
-    URL.revokeObjectURL(url);
-    url = undefined;
-  }
+  releaseClip();
 }
-export async function playClip(id, rate, notify) {
+export async function playClip(ids, rate, notify) {
   stopVoice();
-  const requested = sequence;
+  const requested = sequence, queue=[].concat(ids);
   if (!recordings) await loading;
   if (requested !== sequence) return;
-  if (!recordings?.[id])
+  if (!queue.length || queue.some(id=>!recordings?.[id]))
     return notify("ไม่มีคลิปในเครื่อง เปิดออนไลน์เพื่อโหลดอีกครั้ง หรือเลือกเสียง TTS");
-  try {
-    const bytes = Uint8Array.from(atob(recordings[id]), (c) => c.charCodeAt(0));
-    url = URL.createObjectURL(new Blob([bytes], { type: "audio/mpeg" }));
-    player.src = url;
-    player.preservesPitch = true;
-    player.defaultPlaybackRate = rate;
-    player.playbackRate = rate;
-    await player.play();
-  } catch {
-    if (requested === sequence) notify("เล่นเสียงไม่ได้ ลองแตะโค้ชอีกครั้งเมื่อเปิดหน้าจอ");
-  }
+  // Reuse the media element activated by a tap for the entire routine.
+  const failed=()=>{
+    if (requested !== sequence) return;
+    stopVoice();
+    notify("เล่นเสียงไม่ได้ ลองแตะโค้ชอีกครั้งเมื่อเปิดหน้าจอ");
+  };
+  const next=async()=>{
+    if(requested!==sequence)return;
+    releaseClip();
+    if(!queue.length)return;
+    try {
+      const id=queue.shift();
+      const bytes=Uint8Array.from(atob(recordings[id]), c=>c.charCodeAt(0));
+      url=URL.createObjectURL(new Blob([bytes], {type:"audio/mpeg"}));
+      player.dataset.cue=id;
+      player.src=url;
+      player.preservesPitch=true;
+      player.defaultPlaybackRate=player.playbackRate=rate;
+      player.onended=next;
+      player.onerror=failed;
+      await player.play();
+    } catch { failed(); }
+  };
+  await next();
 }
 
+let lock, pending, wanted=false;
+function showLock(message){
+  const label=document.querySelector('#wakeState');
+  if(label)label.textContent=message;
+}
+// Background tabs and OS energy settings can revoke a wake lock at any time.
+export async function keepAwake(on) {
+  wanted=Boolean(on&&!document.hidden);
+  if(!wanted){
+    const old=lock; lock=undefined;
+    await old?.release().catch(()=>{});
+    return;
+  }
+  if(!navigator.wakeLock?.request)return showLock('ระบบไม่รองรับการเปิดจอค้าง');
+  if(lock&&!lock.released)return showLock("เปิดจอค้างอยู่");
+  if(pending)return;
+  pending=true;
+  try{
+    const current=await navigator.wakeLock.request('screen');
+    if(!wanted){await current.release();return;}
+    lock=current;
+    current.addEventListener('release',()=>{
+      if(lock!==current)return;
+      lock=undefined;
+      if(wanted)showLock('ระบบยกเลิกการเปิดจอค้างแล้ว');
+    },{once:true});
+    showLock('เปิดจอค้างอยู่');
+  }catch{showLock('เปิดจอค้างไม่ได้ ตรวจโหมดประหยัดพลังงาน');}
+  finally{pending=false;}
+}
 // The Web Speech API has no reliable gender or age field. Only rank names
 // that match known US English voices and always expose the preview.
 const priority = [

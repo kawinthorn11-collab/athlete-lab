@@ -23,6 +23,10 @@ self.addEventListener("activate", (e) =>
     })(),
   ),
 );
+// Only when the user asks: a new version never swaps in by itself during a workout.
+self.addEventListener("message", (e) => {
+  if (e.data === "update") self.skipWaiting();
+});
 self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET" || !e.request.url.startsWith(base)) return;
   const path = e.request.url.slice(base.length).split("?")[0] || "index.html";

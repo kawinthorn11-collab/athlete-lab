@@ -2,6 +2,7 @@ import { script } from "./src/cues.js";
 import { exercises } from "./src/training.js";
 import { build } from "esbuild";
 import {
+  existsSync,
   readdirSync,
   readFileSync as read,
   writeFileSync as write,
@@ -11,9 +12,12 @@ import {
 } from "node:fs";
 import { createHash } from "node:crypto";
 const out = "docs/";
+// GitHub Pages keeps the custom domain in docs/CNAME. A build must not drop it.
+const domain = existsSync(out + "CNAME") && read(out + "CNAME");
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out + "vision", { recursive: true });
 write(out + ".nojekyll", "");
+if (domain) write(out + "CNAME", domain);
 const icons =
   "activity arrow-right arrow-up-right biceps-flexed book-open calendar-days calendar-range chart-no-axes-combined check chevron-down chevron-left chevron-right circle-check circle-help clock-3 dumbbell footprints heart-pulse history house layers-3 list-checks lock-keyhole minus move-right pause play plus scan-line settings-2 shield-check skip-forward sliders-horizontal timer user-round utensils volume-2 volume-x x camera trash-2 download upload refresh-cw menu notebook-text flame target info arrow-left".split(
     " ",
@@ -58,6 +62,10 @@ for (const lang of ["thai", "latin"])
     out + lang + ".woff2",
   );
 cp("vendor/pose.task", out + "vision/pose.task");
+cp("vendor/embed.tflite",out+"vision/embed.tflite");
+const photos = Object.fromEntries(readdirSync("assets/photos").sort().filter(x=>/^[a-z0-9]+\.webp$/.test(x)).map(x=>[x.slice(0,-5),read("assets/photos/"+x).toString("base64")]));
+if(Object.keys(photos).length!==20)throw Error("Gallery incomplete");
+write(out+"gallery.json",JSON.stringify(photos));
 const mp = "node_modules/@mediapipe/tasks-vision/";
 for (const name of readdirSync(mp + "wasm"))
   if (/\.(js|wasm)$/.test(name))
@@ -83,7 +91,7 @@ write(
         read("node_modules/" + n + "/LICENSE", "utf8").replace(/[ \t]+$/gm, ""),
     )
     .join("\n\n") +
-    "\nMediaPipe Tasks Vision and Pose Landmarker Lite\n" +
+    "\nMediaPipe Tasks Vision, MobileNet V3 Small Image Embedder and Pose Landmarker Full, Firebase JavaScript SDK\n" +
     read("vendor/Apache-2.0.txt", "utf8"),
 );
 const studioClips = Object.fromEntries(
@@ -91,7 +99,8 @@ const studioClips = Object.fromEntries(
     .filter((f) => f.endsWith(".mp3"))
     .map((f) => [f.slice(0, -4), read("assets/coach/" + f).toString("base64")]),
 );
-const expected = [...Object.keys(exercises), "intro", "warm", "cool"];
+const expected = Object.keys(script);
+if(!Object.keys(exercises).every(id=>script[id]&&script["next_"+id]))throw Error("Missing exercise name or instructions");
 if (
   Object.keys(studioClips).length !== expected.length ||
   !expected.every((id) => studioClips[id] && script[id])
@@ -105,10 +114,19 @@ await build({
   outfile: out + "app.js",
   target: "safari16",
   minify: true,
-  external: ["./vision/vision.js"],
+  external: ["./vision/vision.js", "./cloud.js"],
+});
+await build({
+  entryPoints: ["src/cloud.js"],
+  bundle: true,
+  format: "esm",
+  outfile: out + "cloud.js",
+  target: "safari16",
+  minify: true,
+  legalComments: "none",
 });
 const files = readdirSync(out, { recursive: true })
-  .filter((x) => x !== "vision" && x !== ".nojekyll")
+  .filter((x) => !["vision", ".nojekyll", "CNAME"].includes(x))
   .sort();
 const h = createHash("sha256");
 for (const file of [...files, "../src/sw.js"]) h.update(read(out + file));

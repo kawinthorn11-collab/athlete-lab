@@ -6,7 +6,8 @@ from pathlib import Path
 from subprocess import check_output
 from urllib.request import urlopen
 
-url = "https://kawinthorn11-collab.github.io/athlete-lab/"
+domain = Path("docs/CNAME")
+url = f"https://{domain.read_text().strip()}/" if domain.exists() else "https://kawinthorn11-collab.github.io/athlete-lab/"
 
 
 def verify(path):
@@ -23,7 +24,7 @@ def verify(path):
 paths = [
     Path(name)
     for name in check_output(["git", "ls-files", "docs/"], text=True).splitlines()
-    if name != "docs/.nojekyll"
+    if name not in ("docs/.nojekyll", "docs/CNAME")
 ]
 assert Path("docs/index.html") in paths and Path("docs/coach.json") in paths
 with ThreadPoolExecutor(max_workers=4) as pool:

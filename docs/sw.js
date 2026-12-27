@@ -1,6 +1,6 @@
 const prefix = "pete-athlete-lab-shell-";
-const version = prefix + "e6e30800b42f93";
-const assets = ["anton.woff2","app.js","app.webmanifest","coach.json","drive.png","icon-180.png","icon-192.png","icon-512.png","index.html","latin.woff2","licenses.txt","style.css","thai.woff2","vision/pose.task","vision/vision.js","vision/vision_wasm_internal.js","vision/vision_wasm_internal.wasm","vision/vision_wasm_nosimd_internal.js","vision/vision_wasm_nosimd_internal.wasm"];
+const version = prefix + "7eed4b53b1fefe";
+const assets = ["anton.woff2","app.js","app.webmanifest","cloud.js","coach.json","drive.png","gallery.json","icon-180.png","icon-192.png","icon-512.png","index.html","latin.woff2","licenses.txt","style.css","thai.woff2","vision/embed.tflite","vision/pose.task","vision/vision.js","vision/vision_wasm_internal.js","vision/vision_wasm_internal.wasm","vision/vision_wasm_nosimd_internal.js","vision/vision_wasm_nosimd_internal.wasm"];
 const base = self.registration.scope;
 self.addEventListener("install", (event) =>
   event.waitUntil(
@@ -23,6 +23,10 @@ self.addEventListener("activate", (e) =>
     })(),
   ),
 );
+// Only when the user asks: a new version never swaps in by itself during a workout.
+self.addEventListener("message", (e) => {
+  if (e.data === "update") self.skipWaiting();
+});
 self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET" || !e.request.url.startsWith(base)) return;
   const path = e.request.url.slice(base.length).split("?")[0] || "index.html";

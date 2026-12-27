@@ -30,7 +30,7 @@ with sync_playwright() as pw:
 
     click("nav:2")
     keys = p.locator(".catalog .move").evaluate_all("els=>els.map(el=>el.dataset.do)")
-    assert len(set(keys)) == 21
+    assert len(set(keys)) == 36
     rows = []
     for key in keys:
         click(key)
@@ -75,7 +75,7 @@ with sync_playwright() as pw:
     main{display:grid;grid-template-columns:1fr 1fr;gap:0 28px}
     section{border-top:1px solid #424942;padding:14px 0 10px}
     svg{width:20%}h2{font-size:17px;margin:0 0 6px}
-    </style><header><h1><b>PETE /</b> ATHLETE LAB</h1><small>21 EXERCISES &nbsp; / &nbsp; 0 · 25 · 50 · 75 · 100%</small></header><main></main>"""
+    </style><header><h1><b>PETE /</b> ATHLETE LAB</h1><small>36 EXERCISES &nbsp; / &nbsp; 0 · 25 · 50 · 75 · 100%</small></header><main></main>"""
     )
     sheet.evaluate(
         """rows=>rows.forEach(([label,strip],i)=>{
@@ -94,6 +94,6 @@ with sync_playwright() as pw:
     )
     sheet.screenshot(path=out / "exercise-review.png", full_page=True)
     print(
-        "PASS reviewed 21 exercises, reduced motion, 105 SVG frames and reversal of breathing cues"
+        "PASS reviewed 36 exercises, reduced motion, 180 SVG frames and reversal of breathing cues"
     )
     b.close()
