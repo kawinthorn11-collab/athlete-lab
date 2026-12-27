@@ -551,7 +551,7 @@ function conditioning(a) {
     activeHead(a) +
     `<section class="timer"><h1>${titles[a.kind]}</h1><div class="bigtime" id="cardioTime"></div>
  ${btn("stopCardio", "จบและบันทึกเวลา", "primary wide")}${btn("discardTimer", "ยกเลิกโดยไม่บันทึก", "flat wide")}
- ${conditioningTips(a.kind, current())}</section>`
+ ${conditioningTips(a.kind, a.week ?? current())}</section>`
   );
 }
 function library() {
@@ -609,12 +609,19 @@ function move(id) {
 function frame(t, up = true) {
   if (!focusMove) return;
   $(".demo svg").innerHTML = draw(focusMove, t);
-  $("#frame").value = Math.round(t * 100);
+  const slider = $("#frame");
+  slider.value = Math.round(t * 100);
+  slider.dataset.direction = up ? "up" : "down";
+  slider.dataset.last = slider.value;
   $("#breath").textContent =
     (up ? "ออก · " : "เข้า · ") + exercises[focusMove][up ? 6 : 5];
 }
 function animate() {
-  const now = performance.now() - Number($("#frame").value) * 20;
+  const slider = $("#frame");
+  const phase = (Math.acos(1 - Number(slider.value) / 50) * 2000) / Math.PI;
+  const now =
+    performance.now() -
+    (slider.dataset.direction === "down" ? 4000 - phase : phase);
   $("#playDemo").innerHTML = icon("pause");
   function run(t) {
     const cycle = (t - now) % 4000;
@@ -763,6 +770,31 @@ function chart(label, samples, max = 0) {
     top = max || Math.max(...data.map((x) => x[1]), 1);
   return `<h3>${label}</h3><div class="chart">${data.map(([date, val]) => `<div><b>${val}</b><i style="height:${(val / top) * 80}px"></i><small>${date.slice(-2)}/${date.slice(5, 7)}</small></div>`).join("")}</div>`;
 }
+const sampleTime = (t) =>
+  new Date(t).toLocaleString("th-TH", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  });
+function pulsePlot(samples) {
+  if (samples.length < 2) return "";
+  const first = samples[0].at,
+    last = samples.at(-1).at;
+  const values = samples.map((x) => x.bpm),
+    low = Math.min(...values),
+    high = Math.max(...values);
+  const height = high - low;
+  const x = (at) => 8 + (284 * (at - first)) / (last - first);
+  const y = (bpm) => (height ? 83 - (75 * (bpm - low)) / height : 45);
+  return `<figure class="measure"><figcaption>ชีพจร ${samples.length} ค่าล่าสุด · ${low === high ? low : low + "–" + high} BPM</figcaption>
+ <svg viewBox="0 0 300 91" aria-hidden="true"><path d="M5 8 H295 M5 45 H295 M5 83 H295" stroke="currentColor" stroke-opacity="0.2" stroke-dasharray="3 4"/>
+ ${samples.map((p) => `<circle cx="${x(p.at)}" cy="${y(p.bpm)}" r="3" fill="var(--lime)"/>`).join("")}</svg>
+ <small>ซ้ายไปขวาตามเวลาวัด · ไม่เติมค่าระหว่างจุด</small>
+ <small>${sampleTime(first)} – ${sampleTime(last)}</small></figure>`;
+}
 function stats() {
   const last = db.pulse.at(-1);
   const events = [...db.log, ...db.cardio].sort((a, b) => b.end - a.end);
@@ -800,13 +832,14 @@ function stats() {
  <details><summary>Talk test และระดับการฝึก</summary><p>ระดับปานกลางยังพูดเป็นประโยคได้แต่ร้องเพลงลำบาก ถ้าพูดได้ไม่กี่คำให้ผ่อนลง</p>${conditioningTips("C", current())}</details>
  <h2>Heart rate</h2>
  <div class="macro">${icon("heart-pulse")} <strong>${last?.bpm ?? "—"}</strong> BPM</div>
- <small>${last ? last.source + " · " + when(last.at) : "unavailable · ยังไม่มีการวัด"}</small><p>เว็บอ่าน Apple Health หรือ AirPods Pro 3 โดยตรงไม่ได้ ค่านี้เป็นบันทึกย้อนหลัง ไม่ใช่ชีพจรสด</p>
+ <small>${last ? last.source + " · " + sampleTime(last.at) : "unavailable · ยังไม่มีการวัด"}</small><p>เว็บอ่าน Apple Health หรือ AirPods Pro 3 โดยตรงไม่ได้ ค่านี้เป็นบันทึกย้อนหลัง ไม่ใช่ชีพจรสด</p>
  <div class="row">${btn("manual", "กรอก BPM", "grow")}${btn("csv", "นำเข้า CSV", "grow")}</div>
+ ${pulsePlot(db.pulse.slice(-50))}
  <details><summary>ประวัติชีพจร (${db.pulse.length})</summary>${
    db.pulse
      .slice(-50)
      .reverse()
-     .map((x) => `<p>${when(x.at)} · ${x.bpm} BPM · ${x.source}</p>`)
+     .map((x) => `<p>${sampleTime(x.at)} · ${x.bpm} BPM · ${x.source}</p>`)
      .join("") || "<p>ยังไม่มีบันทึก</p>"
  }</details>
  </section><section>${section("ประวัติ", "<small>" + events.length + " ครั้ง</small>")}
@@ -1007,6 +1040,7 @@ async function beginCardio(kind) {
   const now = Date.now();
   db.timer = {
     kind,
+    week: w,
     place: db.profile.place,
     start: now,
     elapsed: 0,
@@ -1109,7 +1143,7 @@ document.addEventListener("input", (e) => {
       up = Number(f.value) >= Number(f.dataset.last || 0);
     stopDemo();
     frame(Number(f.value) / 100, up);
-    f.dataset.last = f.value;
+
     return;
   }
   const a = db?.active;
@@ -1264,9 +1298,15 @@ document.addEventListener("click", async (e) => {
         break;
       case "restore":
         if (backup) {
+          try {
+            await save(backup);
+          } catch {
+            warning();
+            toast("นำเข้าไม่ได้ ข้อมูลเดิมยังไม่ถูกแทนที่");
+            break;
+          }
           db = backup;
           backup = null;
-          await persist();
           today();
           nav(0);
           toast("นำเข้าข้อมูลแล้ว");
@@ -1279,6 +1319,7 @@ document.addEventListener("click", async (e) => {
         busy = true;
         try {
           await reset();
+          resetChannel?.postMessage("cleared");
           location.reload();
         } catch {
           busy = false;
@@ -1495,6 +1536,20 @@ document.addEventListener("click", async (e) => {
     busy = false;
   }
 });
+let resetChannel;
+try {
+  resetChannel = new BroadcastChannel("pete-athlete-lab-reset");
+} catch {
+  /* Some privacy modes disable cross-tab messaging. */
+}
+if (resetChannel)
+  resetChannel.onmessage = (e) => {
+    if (e.data === "cleared") {
+      stopVoice();
+      stopCamera();
+      location.reload();
+    }
+  };
 function updateConnection() {
   const el = $(".connection");
   if (ready && $("#offlineState"))
@@ -1539,7 +1594,6 @@ async function init() {
     db = data ? await unpack(data) : fresh();
     if (!db.voice.muted && db.voice.name !== studio) voiceList();
     today();
-    if (!data) await persist();
     render();
   } catch {
     main.innerHTML =

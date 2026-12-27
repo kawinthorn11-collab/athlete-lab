@@ -1387,3 +1387,20 @@ code {
   width: 30px;
   height: 30px;
 }
+.measure {
+  margin-top: 20px;
+  padding-block: 16px;
+  border-block: 1px solid var(--line);
+}
+.measure figcaption {
+  font-weight: 650;
+}
+.measure svg {
+  display: block;
+  width: 100%;
+  margin: 10px 0;
+}
+.measure small {
+  display: block;
+  line-height: 1.6;
+}

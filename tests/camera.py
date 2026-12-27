@@ -2,6 +2,15 @@
 
 from playwright.sync_api import sync_playwright, expect
 from os import getenv
+from pathlib import Path
+from sys import argv
+
+# Optional local MediaPipe test fixture. This test never uses a physical camera.
+positive = "--reference" in argv
+options = ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"]
+if positive:
+    file = Path(".local/pose.y4m").resolve(strict=True)
+    options.append("--use-file-for-fake-video-capture=" + str(file))
 
 base = getenv("LAB_URL", "http://127.0.0.1:5127/athlete-lab/")
 assert base in [
@@ -11,7 +20,7 @@ assert base in [
 with sync_playwright() as pw:
     b = pw.chromium.launch(
         headless=True,
-        args=["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"],
+        args=options,
     )
     c = b.new_context()
     p = c.new_page()
@@ -35,7 +44,16 @@ with sync_playwright() as pw:
     for _ in range(2):
         p.locator('[data-do="scan"]').click()
         p.locator('[data-do="camera"]').click()
-        expect(p.locator("#angle")).to_contain_text("ยังไม่เห็นขาชัด", timeout=20000)
+        if positive:
+            expect(p.locator("#angle")).to_contain_text("มุมเข่าโดยประมาณ", timeout=20000)
+            assert p.evaluate(
+                """()=>{
+              const canvas=document.querySelector(".camera canvas")
+              return canvas.getContext("2d").getImageData(0,0,canvas.width,canvas.height).data.some(x=>x>0)
+            }"""
+            )
+        else:
+            expect(p.locator("#angle")).to_contain_text("ยังไม่เห็นขาชัด", timeout=20000)
         assert p.evaluate(
             """()=>{window.testTrack=document.querySelector('video').srcObject.getVideoTracks()[0];return window.testTrack.readyState==='live'}"""
         )
@@ -43,6 +61,8 @@ with sync_playwright() as pw:
         assert p.evaluate("window.testTrack.readyState==='ended'")
     assert not errors and not outbound, (errors, outbound)
     print(
-        "PASS offline WASM inference ×2, no-person fallback, camera track closed, no external requests"
+        "PASS offline WASM inference ×2,",
+        "detected leg and drew markers" if positive else "no-person fallback",
+        "camera track closed, no external requests",
     )
     b.close()

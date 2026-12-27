@@ -130,3 +130,89 @@ test("every home kit combination keeps bench and missing gear out of the session
     }
   }
 });
+import { poseAt } from "../src/figures.js";
+import { script } from "../src/cues.js";
+test("a breathing cue and a unique clip for every exercise", async () => {
+  const fs = await import("node:fs/promises");
+  const clips = new Set();
+  for (const id of [...Object.keys(exercises), "intro", "warm", "cool"]) {
+    assert.ok(script[id]);
+    if (exercises[id]) {
+      assert.match(script[id], /inhale|breathe in/i);
+      assert.match(script[id], /exhale|breathe out/i);
+    }
+    const bytes = await fs.readFile(
+      new URL("../assets/coach/" + id + ".mp3", import.meta.url),
+    );
+    assert.ok(bytes.length > 1024);
+    clips.add(bytes.toString("base64"));
+  }
+  assert.equal(clips.size, 24);
+});
+test("exercise geometry keeps forearms intact, feet planted and joints in view", () => {
+  const length = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  for (const id of Object.keys(exercises)) {
+    const start = poseAt(id, 0);
+    for (let n = 0; n <= 100; n++) {
+      const pose = poseAt(id, n / 100);
+      for (const [x, y] of pose.filter((p) => p.length))
+        assert.ok(x >= 0 && x <= 200 && y >= 0 && y <= 150, id);
+      if (
+        [
+          "curl",
+          "barcurl",
+          "squeeze",
+          "row",
+          "thigh",
+          "press",
+          "pullover",
+          "kneePush",
+          "wall",
+          "assisted",
+          "reverse",
+          "w",
+        ].includes(id)
+      ) {
+        assert.ok(
+          Math.abs(length(pose[6], pose[7]) - length(start[6], start[7])) < 0.3,
+          id,
+        );
+      }
+      if (!["raise", "seated"].includes(id))
+        assert.deepEqual(pose[4], start[4]);
+      if (["wall", "assisted", "kneePush"].includes(id))
+        assert.deepEqual(pose[7], start[7]);
+      if (["squat", "air", "hinge", "freehinge"].includes(id))
+        assert.ok(Math.abs(length(pose[2], pose[3]) - 28.65) < 0.15);
+    }
+  }
+});
+test("backups cannot insert mismatched lifts or duplicate measurements", () => {
+  const d = fresh(),
+    now = Date.now() - 1000;
+  const s = {
+    start: now,
+    week: 1,
+    kind: "A",
+    easy: true,
+    list: series.A,
+    sets: [{ index: 0, reps: 6, kg: 0, rir: 3, id: series.A[0] }],
+    end: now,
+    elapsed: 0,
+  };
+  d.log.push(s);
+  assert.ok(validate(d));
+  s.sets[0].id = series.A[1];
+  assert.throws(() => validate(d));
+  s.sets[0].id = series.A[0];
+  s.sets.push(s.sets[0]);
+  assert.throws(() => validate(d));
+  s.sets.pop();
+  const sample = {
+    at: now,
+    bpm: 20 + Math.floor(Math.random() * 200),
+    source: "imported",
+  };
+  d.pulse.push(sample, sample);
+  assert.throws(() => validate(d));
+});

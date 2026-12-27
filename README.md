@@ -2,7 +2,7 @@
 
 เว็บแอปภาษาไทยสำหรับฝึกเวท ฟื้นตัว และเตรียมตัวเล่นบาส ใช้ที่บ้านหรือศูนย์ฟิตเนสได้ ข้อมูลแต่ละเครื่องแยกกัน
 
-[เปิดเว็บผ่าน HTTPS](https://kawinthorn11-collab.github.io/athlete-lab/) · [ผลทดสอบและภาพหน้าจอ](CHECKPOINT.md) · [แนวทาง HealthKit](ROADMAP.md)
+[เปิดเว็บผ่าน HTTPS](https://kawinthorn11-collab.github.io/athlete-lab/) · [ผลทดสอบและภาพหน้าจอ](CHECKPOINT.md) · [ภาพ 21 ท่า](qa/exercise-review.png) · [แนวทาง HealthKit](ROADMAP.md)
 
 ## เริ่มใช้งาน
 
@@ -38,8 +38,8 @@
 - โดเมน GitHub Pages ของบัญชีเดียวกันใช้ origin ร่วมกัน โหมดปกติเก็บข้อมูลในเครื่องแบบไม่เข้ารหัส ตัวเลือกตั้งรหัสใช้ Web Crypto, PBKDF2-SHA256 และ AES-GCM รหัสอยู่ในความจำระหว่างใช้งาน ล็อกอีกครั้งด้วยเมนูข้อมูล ไม่สามารถกู้รหัสที่ลืมได้ การเข้ารหัสขณะเก็บไม่ปกป้องข้อมูลเมื่อปลดล็อกบนอุปกรณ์ที่ไม่ปลอดภัย
 - รูปที่เพิ่มเองในเมนูภาพส่วนตัวถูกย่อเป็น JPEG ในเครื่อง ไม่เกิน 12 รูป ภาพจากโหมดกล้องสควอตไม่เข้าคลังรูป ไม่มีการส่งเฟรมออกจากเครื่องหรือประเมินเปอร์เซ็นต์ไขมัน มุมสองมิติอาจคลาดเคลื่อน ใช้รายการตรวจเองได้
 - ไฟล์สำรอง JSON รวมรูปและบันทึกทั้งหมด ก่อนย้ายเครื่องให้ตั้งรหัสแล้วส่งออก ย้ายไฟล์ด้วยวิธีส่วนตัว ตั้งรหัสที่เครื่องรับหากต้องการเข้ารหัสในเครื่อง แล้วเลือกนำเข้า ยืนยันแทนที่หลังตรวจจำนวนรายการ ไม่มีการผสานอัตโนมัติ อย่าเก็บไฟล์ใน repo หรือพื้นที่สาธารณะ เลือกพื้นที่บนอุปกรณ์ถ้าไม่ต้องการซิงก์ผ่านคลาวด์
-- Safari แท็บส่วนตัวและแอปที่ติดตั้งอาจมีที่เก็บแยกกัน ข้อมูลเบราว์เซอร์อาจถูกล้างเมื่อพื้นที่เต็ม ควรสำรองสม่ำเสมอ การลบทั้งหมดในแอปต้องยืนยัน มีผลเฉพาะสมุดฝึกในพื้นที่เก็บนี้ ไฟล์ที่ส่งออกก่อนหน้ายังคงอยู่
-- ชีพจรรับเฉพาะการกรอกเองหรือ CSV ของหนึ่ง workout หัวตาราง `time,bpm` เวลารูปแบบ `YYYY-MM-DDTHH:mm:ss+07:00` หรือ UTC ที่ลงท้าย Z แล้วจุลภาคและ BPM จำนวนเต็ม เรียงเก่าไปใหม่ เลือกไม่เกิน 6 ชั่วโมง 5,000 แถว และ 1 MB ไม่รับ ZIP หรือ XML ทั้งคลังจาก Apple Health ไม่มีการอ่านหูฟังโดยตรง
+- Safari แท็บส่วนตัวและแอปที่ติดตั้งอาจมีที่เก็บแยกกัน ข้อมูลเบราว์เซอร์อาจถูกล้างเมื่อพื้นที่เต็ม ควรสำรองสม่ำเสมอ การลบทั้งหมดในแอปต้องยืนยัน มีผลเฉพาะสมุดฝึกในพื้นที่เก็บนี้ ไฟล์ที่ส่งออกก่อนหน้ายังคงอยู่ ถ้าเปิดหลายแท็บให้บันทึกจากแท็บเดียว แอปตรวจรุ่นบันทึกเพื่อป้องกันข้อมูลจากแท็บเก่าเขียนทับของใหม่ การยืนยันลบจะแจ้งให้แท็บอื่นในพื้นที่เดียวกันเปิดใหม่ผ่าน BroadcastChannel เมื่อรองรับ
+- ชีพจรรับเฉพาะการกรอกเองหรือ CSV ของหนึ่ง workout หัวตาราง `time,bpm` เวลารูปแบบ `YYYY-MM-DDTHH:mm:ss+07:00` หรือ UTC ที่ลงท้าย Z แล้วจุลภาคและ BPM จำนวนเต็ม เรียงเก่าไปใหม่ เลือกไม่เกิน 6 ชั่วโมง 5,000 แถว และ 1 MB ไม่รับ ZIP หรือ XML ทั้งคลังจาก Apple Health ไม่มีการอ่านหูฟังโดยตรง กราฟแสดงจุดจาก 50 ค่าล่าสุดเมื่อมีอย่างน้อย 2 ค่า แสดงตามเวลาที่วัดถึงระดับวินาที ไม่เติมข้อมูลที่ขาด
 
 ## พัฒนาและทดสอบ
 
@@ -66,11 +66,25 @@ python3 -m http.server 5127 --bind 127.0.0.1 --directory .local/preview
 .venv/bin/python tests/offline.py
 .venv/bin/python tests/camera.py
 .venv/bin/python tests/voice.py
+.venv/bin/python tests/continuity.py
+.venv/bin/python tests/exercises.py
+.venv/bin/python tests/upgrade.py
+```
+
+การทดสอบ upgrade ใช้ประวัติ Git รุ่นแรกและคำสั่ง tar ทดสอบทั้งการรอเปลี่ยนรุ่น และการเก็บเซ็ตที่ทำค้างไว้ หากใช้สำเนาแบบ shallow ให้ใช้สำเนาที่มี commit แรกด้วย
+
+การทดสอบกล้องปกติใช้ลายวิดีโอทดสอบโดยไม่เปิดกล้องจริง หากต้องการตรวจกรณีเห็นแนวขา ใช้ FFmpeg แปลง [ภาพทดสอบของ MediaPipe](https://storage.googleapis.com/mediapipe-assets/pose.jpg) เป็นข้อมูลกล้องจำลองเฉพาะเครื่อง ภาพและวิดีโอทดสอบอยู่ใน .local ที่ Git ไม่ติดตาม แอปไม่มีคำขอไปยังแหล่งภาพนี้
+
+```sh
+curl -fsS https://storage.googleapis.com/mediapipe-assets/pose.jpg -o .local/pose-reference.jpg
+echo 'c8a830ed683c0276d713dd5aeda28f415f10cd6291972084a40d0d8b934ed62b  .local/pose-reference.jpg' | shasum -a 256 -c - &&
+ffmpeg -v error -n -loop 1 -i .local/pose-reference.jpg -t 0.4 -vf 'scale=720:480' -r 10 -pix_fmt yuv420p .local/pose.y4m
+.venv/bin/python tests/camera.py --reference
 ```
 
 ## เผยแพร่ GitHub Pages
 
-แก้ไฟล์ใน src แล้วใช้ npm run build เพื่อสร้าง docs พร้อมเวอร์ชัน service worker จากเนื้อหา ตรวจเฉพาะไฟล์ที่จะ commit และยืนยัน remote คือ kawinthorn11-collab/athlete-lab ใช้ branch main และ **Settings → Pages → Deploy from a branch → main → /docs** เปิด Enforce HTTPS ตรวจ [URL ปลายทาง](https://kawinthorn11-collab.github.io/athlete-lab/) และ asset หลัง Pages สร้างเสร็จ ใช้ LAB_URL ชี้ไปที่ URL นี้กับชุดทดสอบ browser, home, layout, voice และ camera ได้ ปิดแท็บแอปเก่าทุกแท็บแล้วเปิดใหม่เพื่อรับเวอร์ชันที่ดาวน์โหลดไว้
+แก้ไฟล์ใน src แล้วใช้ npm run build เพื่อสร้าง docs พร้อมเวอร์ชัน service worker จากเนื้อหา ตรวจเฉพาะไฟล์ที่จะ commit และยืนยัน remote คือ kawinthorn11-collab/athlete-lab ใช้ branch main และ **Settings → Pages → Deploy from a branch → main → /docs** เปิด Enforce HTTPS ตรวจ [URL ปลายทาง](https://kawinthorn11-collab.github.io/athlete-lab/) และ asset หลัง Pages สร้างเสร็จ ใช้ LAB_URL ชี้ไปที่ URL นี้กับชุดทดสอบ browser, home, layout, voice, exercises, continuity และ camera ได้ ตรวจ SHA-256 เทียบไฟล์ที่เผยแพร่กับโฟลเดอร์ docs ด้วย `python3 tests/deployed.py` ปิดแท็บแอปเก่าทุกแท็บแล้วเปิดใหม่เพื่อรับเวอร์ชันที่ดาวน์โหลดไว้
 
 ## แหล่งทรัพยากร
 

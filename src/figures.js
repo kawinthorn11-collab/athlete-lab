@@ -106,25 +106,98 @@ const link = (a, b, width, color) =>
   `<path d="M${a}L${b}" stroke="${color}" stroke-width="${width}" stroke-linecap="round"/>`;
 const dot = (c, r, fill) =>
   `<circle cx="${c[0]}" cy="${c[1]}" r="${r}" fill="${fill}"/>`;
-export function draw(id, t = 1) {
-  const [a, b, weight, support] = rig[id];
-  const pts = a.map((v, i) => Math.round((v + (b[i] - v) * t) * 10) / 10);
-  const [head, sh, hip, knee, heel, toe, elbow, hand, k2, h2, t2] = Array.from(
+// Rotating a limb around its joint keeps its length constant throughout a
+// repetition. With hands or feet planted, solve for the intermediate joint.
+function reach([x, y], length, degrees) {
+  const rad = (degrees * Math.PI) / 180;
+  return [x + length * Math.cos(rad), y + length * Math.sin(rad)];
+}
+function joint([x, y], [x2, y2], upper, lower, side = 1) {
+  const dx = x2 - x,
+    dy = y2 - y,
+    d = Math.hypot(dx, dy);
+  const along = (upper * upper - lower * lower + d * d) / (2 * d);
+  const across = side * Math.sqrt(Math.max(0, upper * upper - along * along));
+  return [
+    x + (along * dx - across * dy) / d,
+    y + (along * dy + across * dx) / d,
+  ];
+}
+export function poseAt(id, t) {
+  const [a, b] = rig[id];
+  const pts = a.map((v, i) => v + (b[i] - v) * t);
+  let [head, sh, hip, knee, heel, toe, elbow, hand, k2, h2, t2] = Array.from(
     { length: 11 },
     (_, i) => pts.slice(i * 2, i * 2 + 2),
   );
+  if (["barcurl", "curl", "squeeze"].includes(id)) {
+    hand = reach(elbow, 27, 84 - 137 * t);
+  } else if (id === "pullover") {
+    for (const point of [head, sh, hip, knee, heel, toe]) point[0] += 12;
+    elbow = reach(sh, 30, -153 + 57 * t);
+    hand = reach(elbow, 30, -124 + 39 * t);
+  } else if (id === "row" || id === "thigh") {
+    elbow = reach(sh, 30, 90 + 114 * t);
+    hand = reach(elbow, 28, 90 + 11 * t);
+    if (id === "thigh") {
+      h2 = [59, 134];
+      t2 = [76, 134];
+      k2 = joint(hip, h2, 35, 36, -1);
+    }
+  } else if (id === "w" || id === "reverse") {
+    const shoulder = [85, 56];
+    elbow = reach(shoulder, 27, id === "w" ? 132 + 20 * t : 112 + 68 * t);
+    hand = reach(elbow, 26, id === "w" ? 236 + 4 * t : 101 + 79 * t);
+  } else if (id === "press") {
+    hand = [119 - 18 * t, 41 - 31 * t];
+    elbow = joint(sh, hand, 24, 24);
+  } else if (id === "wall") {
+    elbow = joint(sh, hand, 26, 27);
+  } else if (id === "kneePush") {
+    elbow = joint(sh, hand, 35, 34);
+  } else if (id === "assisted") {
+    head[0] = 100;
+    sh[0] = 100;
+    elbow = joint(sh, hand, 29, 28.5);
+  } else if (id === "air" || id === "squat") {
+    knee = joint(hip, heel, 28.65, 28.55, -1);
+  } else if (id === "hinge" || id === "freehinge") {
+    hip = [76 + 20 * t, 83 - 6 * t];
+    knee = joint(hip, heel, 28.65, 28.55, -1);
+    sh = reach(hip, 37, -23 - 67 * t);
+    head = reach(sh, 18, -23 - 67 * t);
+    if (id === "hinge") {
+      elbow = reach(sh, 25, 94 - 12 * t);
+      hand = reach(elbow, 26, 96 - 15 * t);
+    } else {
+      hand = hip.slice();
+      elbow = joint(sh, hand, 23, 23);
+    }
+  }
+  return [head, sh, hip, knee, heel, toe, elbow, hand, k2, h2, t2].map((p) =>
+    p.map((v) => Math.round(v * 10) / 10),
+  );
+}
+export function draw(id, t = 1) {
+  const [, , weight, support] = rig[id];
+  const [head, sh, hip, knee, heel, toe, elbow, hand, k2, h2, t2] = poseAt(
+    id,
+    t,
+  );
+  const otherHand = [hand[0] + 1, hand[1] - 6];
   const lime = "#bffa4b",
     white = "#efefe6",
     shadow = "#737971",
     grey = "#515750";
   const leg = (k, h, f, c) =>
     link(hip, k, 14, c) + link(k, h, 10, c) + link(h, f, 8, c);
-  const arm = (e, h, c) => link(sh, e, 10, c) + link(e, h, 8, c) + dot(h, 4, c);
+  const arm = (e, h, c, shoulder = sh) =>
+    link(shoulder, e, 10, c) + link(e, h, 8, c) + dot(h, 4, c);
   const mirror = ([x, y]) => [200 - x, y];
   return (
     (support === "top" ? "" : link([10, 139], [190, 139], 2, grey)) +
     (support === "resist"
-      ? arm([130, 57], [hand[0] + 1, hand[1] - 7], shadow)
+      ? arm(joint(sh, otherHand, 27, 27), otherHand, shadow)
       : support === "wall"
         ? link([172, 10], [172, 138], 5, grey)
         : support === "rail"
@@ -133,7 +206,7 @@ export function draw(id, t = 1) {
             ? link([46, 13], [154, 13], 5, grey) +
               arm([200 - elbow[0], elbow[1]], [72, 15], shadow)
             : support === "thigh"
-              ? arm([121, 77], [100, 93], shadow)
+              ? arm([119, 78], [94, 94], shadow)
               : support === "bench"
                 ? link([139, 96], [187, 96], 9, grey) +
                   link([166, 97], [166, 138], 6, grey) +
@@ -149,11 +222,10 @@ export function draw(id, t = 1) {
     link(sh, head, 8, white) +
     dot(head, 10, white) +
     (support === "top"
-      ? arm(mirror(elbow), mirror(hand), lime) +
-        link(sh, [129, 56], 12, white) +
-        link(sh, [71, 56], 12, white)
-      : "") +
-    arm(elbow, hand, lime) +
+      ? link([85, 56], [115, 56], 14, white) +
+        arm(mirror(elbow), mirror(hand), lime, [115, 56]) +
+        arm(elbow, hand, lime, [85, 56])
+      : arm(elbow, hand, lime)) +
     dot(sh, 3, "#242722") +
     dot(knee, 3, lime) +
     dot(hip, 3, lime) +

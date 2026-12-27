@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { exercises, series } from "./training.js";
+import { exercises, series, dose } from "./training.js";
 import { food } from "./food.js";
 const obj = z.strictObject,
   num = (lo, hi) => z.number().min(lo).max(hi),
@@ -35,6 +35,31 @@ const session = {
   list: z.array(move).length(5),
   sets: z.array(set).max(15),
 };
+function validSession(s) {
+  const limit = dose(s.week, s.easy).sets;
+  const counts = [0, 0, 0, 0, 0];
+  let previous = -1;
+  for (const set of s.sets) {
+    if (
+      set.id !== s.list[set.index] ||
+      set.index < previous ||
+      ++counts[set.index] > limit
+    )
+      return false;
+    previous = set.index;
+  }
+  if ("end" in s) return s.sets.length > 0;
+  if (
+    previous > s.index ||
+    (s.part === "warm" && (s.index !== 0 || s.sets.length))
+  )
+    return false;
+  if (s.restEnd !== null && (s.part !== "sets" || !counts[s.index]))
+    return false;
+  if (s.part === "sets" && s.restEnd === null && counts[s.index] >= limit)
+    return false;
+  return true;
+}
 const active = obj({
   ...clock,
   ...session,
@@ -43,7 +68,7 @@ const active = obj({
   phaseAt: ms,
   restEnd: ms.nullable(),
   draft: z.array(z.string().regex(/^\d{0,3}(?:\.\d{0,2})?$/)).length(3),
-});
+}).refine(validSession);
 const check = obj({
   date,
   effort: int(1, 10),
@@ -52,7 +77,12 @@ const check = obj({
   energy: z.enum(["ok", "low"]),
   hunger: z.enum(["ok", "full", "hungry"]),
 });
-const cardio = { place, start: timestamp, kind: z.enum(["C", "W"]) };
+const cardio = {
+  place,
+  week: week.optional(),
+  start: timestamp,
+  kind: z.enum(["C", "W"]),
+};
 const bpm = int(20, 260);
 export const hr = obj({
   at: timestamp,
@@ -77,10 +107,17 @@ const schema = obj({
     muted: z.boolean(),
   }),
   active: active.nullable(),
-  log: z.array(obj({ ...session, end: timestamp, elapsed: ms })).max(10000),
+  log: z
+    .array(
+      obj({ ...session, end: timestamp, elapsed: ms }).refine(validSession),
+    )
+    .max(10000),
   timer: obj({ ...cardio, ...clock }).nullable(),
   cardio: z.array(obj({ ...cardio, elapsed: ms, end: timestamp })).max(10000),
-  pulse: z.array(hr).max(100000),
+  pulse: z
+    .array(hr)
+    .max(100000)
+    .refine((xs) => xs.every((x, i) => !i || x.at > xs[i - 1].at)),
   checks: z.array(check).max(10000),
   meals: z.array(obj({ date, id: int(0, food.length - 1) })).max(50000),
   photos: z
@@ -247,6 +284,9 @@ export async function pack(data, creds = unlocked) {
 }
 function write(payload) {
   return new Promise((resolve, reject) => {
+    // A counter returning to 1 after reset could let an old tab overwrite
+    // the new record. Each successful write instead gets a fresh identity.
+    const next = payload ? crypto.randomUUID() : 0;
     const tx = db.transaction("state", "readwrite"),
       store = tx.objectStore("state");
     const request = store.get("main");
@@ -255,11 +295,11 @@ function write(payload) {
         tx.abort();
         return;
       }
-      if (payload) store.put({ revision: revision + 1, payload }, "main");
+      if (payload) store.put({ revision: next, payload }, "main");
       else store.delete("main");
     };
     tx.oncomplete = () => {
-      revision = payload ? revision + 1 : 0;
+      revision = next;
       resolve();
     };
     tx.onabort = () => reject(Error("storage"));
