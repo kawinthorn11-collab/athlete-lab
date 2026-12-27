@@ -1,0 +1,48 @@
+"""Run the actual local model on Chromium's test-pattern video source. No device access."""
+
+from playwright.sync_api import sync_playwright, expect
+from os import getenv
+
+base = getenv("LAB_URL", "http://127.0.0.1:5127/athlete-lab/")
+assert base in [
+    "http://127.0.0.1:5127/athlete-lab/",
+    "https://kawinthorn11-collab.github.io/athlete-lab/",
+]
+with sync_playwright() as pw:
+    b = pw.chromium.launch(
+        headless=True,
+        args=["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"],
+    )
+    c = b.new_context()
+    p = c.new_page()
+    errors = []
+    outbound = []
+    p.on("pageerror", lambda e: errors.append(str(e)))
+    p.on("console", lambda m: print(m.type, m.text[:230]))
+    c.on(
+        "request",
+        lambda r: (
+            outbound.append(r.url)
+            if not r.url.startswith(base) or r.method != "GET"
+            else None
+        ),
+    )
+    p.goto(base, wait_until="networkidle", timeout=90000)
+    expect(p.locator(".connection")).to_contain_text("ออฟไลน์ได้", timeout=90000)
+    c.set_offline(True)
+    p.reload()
+    p.locator('[data-do="nav:2"]').click()
+    for _ in range(2):
+        p.locator('[data-do="scan"]').click()
+        p.locator('[data-do="camera"]').click()
+        expect(p.locator("#angle")).to_contain_text("ยังไม่เห็นขาชัด", timeout=20000)
+        assert p.evaluate(
+            """()=>{window.testTrack=document.querySelector('video').srcObject.getVideoTracks()[0];return window.testTrack.readyState==='live'}"""
+        )
+        p.locator('[data-do="close"]').click()
+        assert p.evaluate("window.testTrack.readyState==='ended'")
+    assert not errors and not outbound, (errors, outbound)
+    print(
+        "PASS offline WASM inference ×2, no-person fallback, camera track closed, no external requests"
+    )
+    b.close()

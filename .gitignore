@@ -1,0 +1,17 @@
+.venv/
+node_modules/
+.DS_Store
+.env*
+*.local
+*.csv
+*.zip
+*.json
+!package*.json
+*.jpg
+*.jpeg
+*.heic
+*.mov
+*.mp4
+*.log
+__pycache__/
+.local/
