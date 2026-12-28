@@ -148,7 +148,7 @@ with sync_playwright() as pw:
     return stats
   }"""
         )
-        assert len(decoded) == 88 and all(
+        assert len(decoded) == 184 and all(
             1.2 < t < 8 and 0.02 < rms < 0.5 for _, t, rms in decoded
         ), decoded
         click("day:0")
@@ -177,7 +177,7 @@ with sync_playwright() as pw:
         )
         assert not remote and not errors, (remote, errors)
         print(
-            "PASS decoded 88 non-silent clips, stop, save, reload, warm-up, pause, exercise, replay and cooldown",
+            "PASS decoded 184 non-silent clips, stop, save, reload, warm-up, pause, exercise, replay and cooldown",
             flush=True,
         )
         browser.close()

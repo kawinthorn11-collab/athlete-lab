@@ -1,4 +1,5 @@
 import { prompts } from "./extra-cues.js";
+import { moreCategories } from "./more-moves.js";
 const floor="น้ำหนักตัว",db="ดัมบ์เบล",bar="บาร์เบล";
 const rows={
  lunge:["Reverse Lunge","หน้าขา · ก้น",floor,"ตั้งเท้ากว้างพอดีสะโพก ก้าวถอยหลัง ย่อเข่าทั้งสองตามระยะที่ยังทรงตัวได้ กดเท้าหน้าแล้วยืนขึ้น สลับข้าง ใช้ผนังพยุงถ้าจำเป็น","เท้าหน้ายก เข่าพับเข้าด้านใน หรือก้าวถอยแคบจนเซ","ถอยแล้วย่อ","ดันพื้นกลับขึ้น","split"],
@@ -26,6 +27,7 @@ export const categories={
  mobility:["cat","ankle","march","freehinge","lateral","bird"],
  court:["step","march","lateral","lunge","ankle","raise"],
 };
+for(const [name,ids] of Object.entries(moreCategories))categories[name].push(...ids);
 export const views={
  front:['assisted','sumo','lateral','sideRaise','step','rear'],
  top:['w','reverse']

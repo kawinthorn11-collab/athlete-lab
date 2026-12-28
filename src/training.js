@@ -1,4 +1,5 @@
 import { extra } from "./extra-moves.js";
+import { more, moreAlternatives, moreBoth } from "./more-moves.js";
 export const phases = [
   [
     "Foundation",
@@ -206,7 +207,7 @@ export const exercises = {
     "raise",
   ],
 };
-export const both = (id) => ["row", "split", "thigh", "squeeze", "lunge","lateral","deadbug","bird","march","step","ankle"].includes(id);
+export const both = (id) => ["row", "split", "thigh", "squeeze", "lunge","lateral","deadbug","bird","march","step","ankle",...moreBoth].includes(id);
 export const gym = `<details><summary>อุปกรณ์และเวลาเปิดศูนย์</summary>
 <p>รอบเช้า จันทร์–เสาร์ 06:00–09:00 น. ปิดวันอาทิตย์และวันหยุดราชการ เช็กประกาศก่อนเดินทาง แอปไม่ได้ตรวจวันหยุดอัตโนมัติ</p>
 <b>เห็นในภาพของเทศบาล</b><p>ดัมบ์เบลพร้อมชั้น ม้านั่งปรับระดับ ลู่วิ่ง จักรยานนั่งพิง ในคลิปยังเห็นบาร์ตรงและเครื่องฝึกขาแบบมีลูกกลิ้ง ภาพไม่ยืนยันว่าวันนี้เปิดใช้ได้ทุกชิ้น</p>
@@ -294,7 +295,7 @@ Object.assign(exercises, {
     "w",
   ],
 });
-Object.assign(exercises,extra);
+Object.assign(exercises,extra,more);
 export const equipment = { db: "ดัมบ์เบล", bar: "บาร์เบล", pull: "บาร์โหน" };
 export const locations = { gym: "ฟิตเนส", home: "บ้าน" };
 export function sessionList(kind, place, gear) {
@@ -318,6 +319,7 @@ export function sessionList(kind, place, gear) {
 }
 export function alternatives(id, place, gear) {
   const candidates = {
+    ...moreAlternatives,
     lunge:["split","air","lateral"],sumo:["air","squat"],lateral:["sumo","lunge","step"],
     deadbug:["bird","bridge"],bird:["deadbug","cat"],cat:["bird","freehinge"],
     sideRaise:["w","press"],barRow:["thigh","w","assisted"],pushup:["kneePush","wall","floor"],

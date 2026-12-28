@@ -1613,3 +1613,29 @@ input#find{min-height:46px}
  .scanPanel:has(.camera:not([hidden])) #repCount{font-size:104px;line-height:1}
  .scanPanel:has(.camera:not([hidden])) #angle{order:-1;font-size:22px;min-height:64px}
 }
+
+/* Filmed moves: tall pictures of a standing body, wide ones for moves on the floor. */
+.photo{object-fit:cover;object-position:50% 45%;border-radius:8px;width:auto;max-width:100%;margin:auto;aspect-ratio:9/16}
+.photo.wideShot{aspect-ratio:5/4}
+.thumb:has(.photo){overflow:hidden}
+.thumb:has(.photo){background:#292b2d}
+.thumb:has(.photo){position:relative}
+.thumb .photo,.catalog .thumb .photo{position:absolute;inset:0;width:100%;height:100%;max-height:none;border-radius:0;object-fit:contain}
+.thumb .photo.wideShot{object-fit:cover}
+.demo.filmed{padding:0 0 10px;position:relative}
+.demo.filmed video{height:min(52vh,560px);width:100%;object-fit:contain;background:#26282a}
+.demo.filmed.wideShot video{height:auto;aspect-ratio:5/4;max-height:52vh}
+.demo.filmed output{display:block;padding-top:9px}
+.compare .photo{height:155px}
+@media(max-width:680px){.workout .compare .photo{height:94px}}
+.pair{position:relative;height:min(52vh,560px);background:#26282a}
+.pair .pose{position:absolute;inset:0;width:100%;height:100%;max-height:none;object-fit:contain;border-radius:0}
+.wideShot .pair{height:auto;aspect-ratio:3/2;max-height:52vh}
+.credit a{display:inline-block;color:var(--sub);margin-right:18px;padding:12px 0}
+.legal{max-width:760px;padding:28px 0 60px;line-height:1.65}
+.legal h1{font-size:34px;margin:10px 0 6px}
+.legal h2{font-size:21px;margin:30px 0 8px}
+.legal p,.legal li{font-size:16px;margin:8px 0}
+.legal a{color:var(--lime);display:inline-block;padding:4px 0}
+.legal hr{border:0;border-top:1px solid var(--line);margin:44px 0}
+body:has(.legal){height:auto;overflow:auto;display:block}

@@ -1,5 +1,6 @@
 import { script } from "./src/cues.js";
 import { exercises } from "./src/training.js";
+import { drawn } from "./src/figures.js";
 import { build } from "esbuild";
 import {
   existsSync,
@@ -41,7 +42,7 @@ write(
   out + "index.html",
   read("src/index.html", "utf8").replace("__ICONS__", sprite),
 );
-for (const file of ["style.css", "app.webmanifest"])
+for (const file of ["style.css", "app.webmanifest", "privacy.html", "terms.html"])
   cp("src/" + file, out + file);
 for (const file of [
   "drive.png",
@@ -61,6 +62,15 @@ for (const lang of ["thai", "latin"])
       "-wght-normal.woff2",
     out + lang + ".woff2",
   );
+// Filmed repetitions made by scripts/clips.mjs; a move without one keeps its drawing.
+mkdirSync(out + "moves", { recursive: true });
+const moves = JSON.parse(read("assets/moves/moves.json", "utf8"));
+for (const id of Object.keys(moves)) {
+  if (!exercises[id]) throw Error("Clip for an unknown exercise: " + id);
+  for (const file of [...(moves[id].still ? [] : [id + ".mp4"]), id + "-0.webp", id + "-1.webp"])
+    cp("assets/moves/" + file, out + "moves/" + file);
+}
+for (const id of Object.keys(exercises)) if (!moves[id] && !drawn(id)) throw Error("No picture for " + id);
 cp("vendor/pose.task", out + "vision/pose.task");
 cp("vendor/embed.tflite",out+"vision/embed.tflite");
 const photos = Object.fromEntries(readdirSync("assets/photos").sort().filter(x=>/^[a-z0-9]+\.webp$/.test(x)).map(x=>[x.slice(0,-5),read("assets/photos/"+x).toString("base64")]));
@@ -126,7 +136,7 @@ await build({
   legalComments: "none",
 });
 const files = readdirSync(out, { recursive: true })
-  .filter((x) => !["vision", ".nojekyll", "CNAME"].includes(x))
+  .filter((x) => !["vision", "moves", ".nojekyll", "CNAME"].includes(x))
   .sort();
 const h = createHash("sha256");
 for (const file of [...files, "../src/sw.js"]) h.update(read(out + file));

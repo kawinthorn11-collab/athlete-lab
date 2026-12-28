@@ -336,5 +336,6 @@ export function draw(id, t = 1) {
         : "")
   );
 }
+export const drawn = (id) => id in rig;
 export const figure = (id, t = 1) =>
   `<svg viewBox="0 0 200 150" aria-hidden="true" class="pose">${draw(id, t)}</svg>`;

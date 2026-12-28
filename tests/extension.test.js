@@ -173,7 +173,7 @@ test('food bounds and legacy backups, no stored photo input in meals',()=>{
  }
 })
 test('all alternatives honor gym evidence and home equipment',()=>{
- assert.equal(Object.keys(exercises).length,36)
+ assert.equal(Object.keys(exercises).length,84)
  for(const [key,move] of Object.entries(exercises)){
   assert.ok(script[key]&&script['next_'+key]&&move[3]&&move[4])
   for(const place of ['gym','home'])for(const gear of [[],['bar'],['db'],['pull'],['db','bar','pull']]){

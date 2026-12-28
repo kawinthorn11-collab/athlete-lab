@@ -66,7 +66,7 @@ def run(pw, engine, width, height):
 
     def shot(name):
         page.evaluate(
-            "async()=>{await document.fonts.ready;await Promise.all(Array.from(document.images).map(i=>i.decode()));await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))}"
+            "async()=>{await document.fonts.ready;await Promise.all(Array.from(document.images).filter(i=>{const r=i.getBoundingClientRect();return r.top<innerHeight&&r.bottom>0}).map(i=>i.decode()));await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))}"
         )
         page.screenshot(
             animations="disabled", path=out / f"{engine.name}-{width}-{name}.png"

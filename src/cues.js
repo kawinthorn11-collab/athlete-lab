@@ -1,6 +1,8 @@
 import {prompts} from "./extra-cues.js";
+import {moreCues} from "./more-moves.js";
 export const script = {
   ...prompts,
+  ...moreCues,
   squat:
     "Goblet squat. Keep that weight close. Breathe in on the way down. Breathe out, drive up.",
   floor:

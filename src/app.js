@@ -31,6 +31,7 @@ import {
   stopInfo,
 } from "./training.js";
 import { figure, draw } from "./figures.js";
+import moves from "../assets/moves/moves.json";
 import { food, menus, slots, adjustment } from "./food.js";
 import {
   open,
@@ -117,6 +118,7 @@ let db,
   d = 0,
   mealDay = (new Date().getDay() + 6) % 7,
   focusMove = "",
+  clipUrl = "",
   animation = 0,
   toastId,
   voices = [],
@@ -165,6 +167,15 @@ function close() {
   scanning = null;
   cancelAnimationFrame(animation);
   animation = 0;
+  // Unload the clip first, or a late load event looks for controls that are gone.
+  const clip = $(".demo video");
+  if (clip) {
+    clip.onloadeddata = null;
+    clip.removeAttribute("src");
+    clip.load();
+  }
+  URL.revokeObjectURL(clipUrl);
+  clipUrl = "";
   focusMove = "";
   if (dialog.open) dialog.close();
   dialog.replaceChildren();
@@ -239,11 +250,16 @@ function dayStrip() {
    })
    .join("")}</div></div>`;
 }
+const filmed = (id) => moves[id] && !moves[id].still;
+const picture = (id, t) =>
+  moves[id]
+    ? `<img class="pose photo${moves[id].wide ? " wideShot" : ""}" src="./moves/${id}-${t}.webp" alt="" loading="lazy" decoding="async">`
+    : figure(id, t);
 function moveRow(id, i, detail) {
   const [name, muscle] = exercises[id];
   return btn(
     "move:" + id,
-    `<span class="thumb">${figure(id, ["squat", "hinge", "air", "split", "wall", "pullover"].includes(id) ? 0 : 1)}</span><span class="grow"><strong>${name}</strong><small>${detail || muscle}</small></span>${icon("chevron-right")}`,
+    `<span class="thumb">${picture(id, ["squat", "hinge", "air", "split", "wall", "pullover"].includes(id) || moves[id]?.down ? 0 : 1)}</span><span class="grow"><strong>${name}</strong><small>${detail || muscle}</small></span>${icon("chevron-right")}`,
     "move",
   );
 }
@@ -502,7 +518,7 @@ function workout(a) {
       bar +
       `<section class="timer"><h1>Rest</h1><div id="partTime" class="bigtime"></div>
  <p>บันทึกแล้ว ${a.sets.length} เซ็ต · ถัดไป</p><h2>${next ? exercises[next][0] : "Cool down"}</h2>
- ${next ? figure(next, 0) : ""}${setMeasurement(a.sets.at(-1))}${setReview&&setReview.at===a.sets.at(-1).at?reviewList(setReview.lines):""}${btn("editSet:"+(a.sets.length-1),"ตรวจเซ็ตล่าสุด · "+a.sets.at(-1).reps+" ครั้ง / RIR "+(a.sets.at(-1).rir??"—"),"flat wide")}<div class="row">${btn("moreRest", "+ 30 วินาที", "grow")}${btn("next", "ข้ามเวลาพัก " + icon("skip-forward"), "primary grow")}</div>
+ ${next ? picture(next, 0) : ""}${setMeasurement(a.sets.at(-1))}${setReview&&setReview.at===a.sets.at(-1).at?reviewList(setReview.lines):""}${btn("editSet:"+(a.sets.length-1),"ตรวจเซ็ตล่าสุด · "+a.sets.at(-1).reps+" ครั้ง / RIR "+(a.sets.at(-1).rir??"—"),"flat wide")}<div class="row">${btn("moreRest", "+ 30 วินาที", "grow")}${btn("next", "ข้ามเวลาพัก " + icon("skip-forward"), "primary grow")}</div>
  <div class="restCoach"><b id="breathCue" aria-hidden="true"></b><small>เข้าสบาย ๆ 4 วินาที ออกยาว 6 วินาที ไม่กลั้น ถ้าอึดอัดให้กลับไปหายใจตามปกติ</small>
  <h3>Talk test · ลองพูดประโยคยาว ๆ</h3>
  ${Object.entries(talkNames).map(([k, name]) => btn("restTalk:" + k, name, "wide outline")).join("")}
@@ -514,7 +530,7 @@ function workout(a) {
     bar +
     `<div class="columns workout"><section class="movement">
  <span class="kicker">ท่า ${i + 1} / ${a.list.length} &nbsp; · &nbsp; ${muscle}</span><h1>${name}</h1>
- <div class="actionPair">${btn("move:" + id, figure(id, 0) + figure(id, 1) + "<span>" + icon("play") + " ดูท่าและตัวเลือก</span>", "compare")}
+ <div class="actionPair">${btn("move:" + id, picture(id, 0) + picture(id, 1) + "<span>" + icon("play") + " ดูท่าและตัวเลือก</span>", "compare")}
  ${tracks[id]?btn("scan:"+id,icon("scan-line")+"<span>สแกน<br>นับครั้ง</span>","scanSet"):""}</div>
  <p>เข้าเมื่อ${inhale} · ออกเมื่อ${exhale} · ไม่กลั้นหายใจ</p>
  </section><section>
@@ -717,22 +733,51 @@ function move(id) {
   const alt = alternatives(id, place, gear)[0] || fallback;
   modal(
     name,
-    `<b class="accent">${muscle}</b><p>${equip}${views.top.includes(id) ? " · ภาพมองจากด้านบน" : views.front.includes(id) ? " · ภาพด้านหน้า" : " · ภาพด้านข้าง"}</p>
- <div class="demo">${figure(id, 0)}<output id="breath"></output></div>
+    `<b class="accent">${muscle}</b><p>${equip}${moves[id] ? "" : views.top.includes(id) ? " · ภาพมองจากด้านบน" : views.front.includes(id) ? " · ภาพด้านหน้า" : " · ภาพด้านข้าง"}</p>
+ <div class="demo${moves[id] ? (moves[id].wide ? " filmed wideShot" : " filmed") : ""}">${moves[id]?.still ? `<div class="pair" role="img" aria-label="ภาพสาธิตท่า ${name}">${picture(id, 0)}${picture(id, 1)}</div>` : filmed(id) ? `<video muted playsinline loop disablepictureinpicture poster="./moves/${id}-${moves[id].down ? 1 : 0}.webp" aria-label="คลิปสาธิตท่า ${name}"></video>` : figure(id, 0)}<output id="breath"></output></div>
  <div class="row"><button id="playDemo" aria-label="เล่นหรือหยุดภาพ" data-do="demo" class="square">${icon("play")}</button><input type="range" id="frame" aria-label="จังหวะท่า" min="0" max="100" value="0">${ico("speak:" + id, "volume-2", "ฟังโค้ชภาษาอังกฤษ")}</div>
- <p>${tech}</p><b>หายใจเข้าเมื่อ${inhale} ออกเมื่อ${exhale}</b><p>ไม่กลั้นหายใจ · ระวัง${error}</p>
+ <p>${tech}</p><b>หายใจเข้าเมื่อ${inhale} ออกเมื่อ${exhale}</b><p>ไม่กลั้นหายใจ · ระวัง${error}</p>${moves[id] ? "<small>ภาพสาธิตสร้างด้วย AI ไม่ใช่บุคคลจริง ใช้ดูจังหวะท่า ให้ยึดคำแนะนำเป็นหลัก</small>" : ""}
  ${btn("move:" + alt, "ทางเลือก · " + exercises[alt][0] + " " + icon("chevron-right"), "wide")}
  ${tracks[id] ? btn("scan:"+id, icon("scan-line") + " สแกนนับครั้งและเช็กแนว", "outline wide") : "<small>ท่านี้ใช้การนับเอง</small>"}
  ${weightBlock(id,w,db.profile.easy)}
  ${!db.timer&&!db.active?(available(id,place,gear)?btn("solo:"+id,icon("play")+" ฝึกเฉพาะท่านี้","wide primary"):"<p>ยังไม่ได้ระบุอุปกรณ์นี้สำหรับสถานที่ปัจจุบัน เลือกท่าทดแทนหรือเปลี่ยนสถานที่</p>"):""}`,
   );
   focusMove = id;
+  if (filmed(id)) loadClip(id);
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches) animate();
+  else if (filmed(id)) seekClip(0);
   else frame(0);
+}
+// A blob plays from the offline copy too: Safari only streams video from servers that send ranges.
+async function loadClip(id) {
+  const video = $(".demo video");
+  try {
+    const answer = await fetch("./moves/" + id + ".mp4");
+    if (!answer.ok) return;
+    const url = URL.createObjectURL(await answer.blob());
+    if (!video.isConnected) return URL.revokeObjectURL(url);
+    clipUrl = url;
+    video.onloadeddata = () => {
+      video.currentTime = Math.min($("#frame").value / 100, 0.99) * video.duration;
+      if (animation) video.play().catch(() => video.isConnected && stopDemo());
+    };
+    video.src = url;
+  } catch {
+    // The first picture stays on screen when the clip cannot load.
+  }
+}
+function seekClip(t, move = true) {
+  const { turn, down } = moves[focusMove];
+  const video = $(".demo video"), out = t < turn !== down;
+  if (move && video.duration) video.currentTime = Math.min(t, 0.99) * video.duration;
+  $("#frame").value = Math.round(t * 100);
+  $("#breath").textContent = (out ? "ออก · " : "เข้า · ") + exercises[focusMove][out ? 6 : 5];
 }
 function frame(t, up = true) {
   if (!focusMove) return;
-  $(".demo svg").innerHTML = draw(focusMove, t);
+  // Photo pairs hold each end of the move and change over quickly in between.
+  if (moves[focusMove]) $(".pair .pose:last-child").style.opacity = Math.max(0, Math.min(1, t * 5 - 2));
+  else $(".demo svg").innerHTML = draw(focusMove, t);
   const slider = $("#frame");
   slider.value = Math.round(t * 100);
   slider.dataset.direction = up ? "up" : "down";
@@ -742,6 +787,17 @@ function frame(t, up = true) {
 }
 function animate() {
   const slider = $("#frame");
+  if (filmed(focusMove)) {
+    const video = $(".demo video");
+    $("#playDemo").innerHTML = icon("pause");
+    video.play().catch(() => {});
+    const follow = () => {
+      if (video.duration) seekClip(video.currentTime / video.duration, false);
+      animation = requestAnimationFrame(follow);
+    };
+    animation = requestAnimationFrame(follow);
+    return;
+  }
   const phase = (Math.acos(1 - Number(slider.value) / 50) * 2000) / Math.PI;
   const now =
     performance.now() -
@@ -757,6 +813,7 @@ function animate() {
 function stopDemo() {
   cancelAnimationFrame(animation);
   animation = 0;
+  $(".demo video")?.pause();
   $("#playDemo").innerHTML = icon("play");
 }
 function voiceList() {
@@ -1124,7 +1181,7 @@ function liveText() {
 const syncState = () =>
   link.email
     ? `<p><b>${esc(link.email)}</b></p>${liveSlot()}
- ${btn("syncOut", "ออกจากระบบ", "wide")}${btn("syncWipe", icon("trash-2") + " ลบข้อมูลบน Google และออกจากระบบ", "danger wide")}`
+ ${btn("syncOut", "ออกจากระบบ", "wide")}${btn("syncWipe", icon("trash-2") + " ลบบัญชี Athlete Lab และข้อมูลออนไลน์", "danger wide")}`
     : btn("syncIn", "เข้าสู่ระบบด้วย Google", "primary wide");
 function syncPanel() {
   modal(
@@ -1803,7 +1860,8 @@ document.addEventListener("input", (e) => {
     const f = e.target,
       up = Number(f.value) >= Number(f.dataset.last || 0);
     stopDemo();
-    frame(Number(f.value) / 100, up);
+    if (filmed(focusMove)) seekClip(Number(f.value) / 100);
+    else frame(Number(f.value) / 100, up);
 
     return;
   }
@@ -2105,7 +2163,7 @@ document.addEventListener("click", async (e) => {
           options
             .map(
               (alt) =>
-                `<h3>${exercises[alt][0]}</h3>${figure(alt, 0)}<p>${exercises[alt][3]}</p>${btn("swapTo:" + alt, "ใช้ท่านี้", "primary wide")}`,
+                `<h3>${exercises[alt][0]}</h3>${picture(alt, 0)}<p>${exercises[alt][3]}</p>${btn("swapTo:" + alt, "ใช้ท่านี้", "primary wide")}`,
             )
             .join(""),
         );
@@ -2339,8 +2397,8 @@ document.addEventListener("click", async (e) => {
       case "syncOut":
       case "syncWipe":
         try {
-          await link.cloud.leave(action === "syncWipe");
-          toast(action === "syncWipe" ? "ลบข้อมูลบน Google แล้ว ออกจากระบบบน iPhone ด้วยเพื่อไม่ให้ส่งใหม่" : "ออกจากระบบแล้ว");
+          const gone = await link.cloud.leave(action === "syncWipe");
+          toast(gone === false ? "ลบข้อมูลแล้ว แต่บัญชียังอยู่ เข้าสู่ระบบใหม่แล้วกดลบอีกครั้งทันที" : action === "syncWipe" ? "ลบบัญชี Athlete Lab และข้อมูลออนไลน์แล้ว บัญชี Google ของคุณยังอยู่ ออกจากระบบบน iPhone ด้วย" : "ออกจากระบบแล้ว");
         } catch {
           syncFailed("ทำรายการไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่");
         }

@@ -2,7 +2,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { titles, exercises, series, dose, week } from "../src/training.js";
 import { food, menus, totals } from "../src/food.js";
-import { draw } from "../src/figures.js";
+import { draw, drawn } from "../src/figures.js";
+import { readFileSync } from "node:fs";
+const moves = JSON.parse(readFileSync(new URL("../assets/moves/moves.json", import.meta.url), "utf8"));
 import {
   parseHR,
   validate,
@@ -38,6 +40,14 @@ test("each move has a valid alternative, illustrated endpoints and breathing cue
     const row = exercises[id];
     assert.equal(row.length, 9);
     assert.ok(exercises[row[8]] && row[8] !== id);
+    if (moves[id]) {
+      const [a, b] = [0, 1].map((n) => readFileSync(new URL(`../assets/moves/${id}-${n}.webp`, import.meta.url)));
+      assert.ok(a.length > 1024 && b.length > 1024 && !a.equals(b), id);
+    }
+    if (!drawn(id)) {
+      assert.ok(moves[id], "no picture for " + id);
+      continue;
+    }
     assert.notEqual(draw(id, 0), draw(id, 1));
     for (let t = 0; t <= 1; t += 0.1)
       assert.doesNotMatch(draw(id, t), /undefined|NaN/);
@@ -147,11 +157,11 @@ test("a breathing cue and a unique clip for every exercise", async () => {
     assert.ok(bytes.length > 1024);
     clips.add(bytes.toString("base64"));
   }
-  assert.equal(clips.size, 88);
+  assert.equal(clips.size, 184);
 });
 test("exercise geometry keeps forearms intact, feet planted and joints in view", () => {
   const length = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
-  for (const id of Object.keys(exercises)) {
+  for (const id of Object.keys(exercises).filter(drawn)) {
     const start = poseAt(id, 0);
     for (let n = 0; n <= 100; n++) {
       const pose = poseAt(id, n / 100);

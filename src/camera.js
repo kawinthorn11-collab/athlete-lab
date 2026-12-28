@@ -56,7 +56,7 @@ export function stopCamera(message = "ปิดกล้องแล้ว") {
   stream = null;
   model?.close();
   model = null;
-  const video = $("video");
+  const video = $(".camera video");
   if (video) {
     video.srcObject = null;
     $(".camera").hidden = true;
@@ -77,7 +77,7 @@ export async function startCamera(id="air",onEvent=()=>{}) {
   const counter=makeCounter(),motion=trackMotion(id),hips=makeHips(id);
   let lostAt=0,prompted=false,lastWarning=-10000;
   const current = ++generation,
-    video = $("video"),
+    video = $(".camera video"),
     canvas = $(".camera canvas"),
     button = $("#camButton"),
     out = $("#angle");

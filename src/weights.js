@@ -4,8 +4,8 @@ export function loadType(id) {
  const equip=exercises[id]?.[2]||"";
  if(equip.includes("บาร์เบล"))return "bar";
  if(!equip.includes("ดัมบ์เบล"))return "body";
- if(["squat","pullover"].includes(id))return "single";
- return ["row","thigh"].includes(id)?"side":"pair";
+ if(["squat","pullover","triExt","sumoDb"].includes(id))return "single";
+ return ["row","thigh","conc","sideBend"].includes(id)?"side":"pair";
 }
 export const loadLabel={
  body:"ใช้น้ำหนักตัว · ลงบันทึกน้ำหนักภายนอก 0 กก.",

@@ -8,6 +8,7 @@ import {
   signInWithPopup,
   onAuthStateChanged,
   signOut,
+  deleteUser,
 } from "firebase/auth";
 import {
   initializeFirestore,
@@ -63,5 +64,14 @@ export async function leave(wipe) {
       throw e;
     }
   }
+  if (wipe && auth.currentUser)
+    try {
+      await deleteUser(auth.currentUser);
+      return true;
+    } catch {
+      // Google asks for a fresh sign-in before an account may be removed.
+      await signOut(auth);
+      return false;
+    }
   await signOut(auth);
 }
