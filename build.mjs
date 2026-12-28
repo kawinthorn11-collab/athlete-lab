@@ -2,6 +2,7 @@ import { script } from "./src/cues.js";
 import { exercises } from "./src/training.js";
 import { drawn } from "./src/figures.js";
 import { build } from "esbuild";
+import { translate, translateHtml } from "./scripts/translate.mjs";
 import {
   existsSync,
   readdirSync,
@@ -38,9 +39,19 @@ const sprite = icons
     );
   })
   .join("");
+const page = read("src/index.html", "utf8").replace("__ICONS__", sprite);
+write(out + "index.html", page);
+const english = JSON.parse(read("src/lang/en.json", "utf8")),
+  missing = new Set();
+const manifest = JSON.parse(read("src/app.webmanifest", "utf8"));
+manifest.description = translateHtml(manifest.description, english, missing);
+write(out + "app.en.webmanifest", JSON.stringify({ ...manifest, lang: "en", start_url: "./en.html" }));
 write(
-  out + "index.html",
-  read("src/index.html", "utf8").replace("__ICONS__", sprite),
+  out + "en.html",
+  translateHtml(page, english, missing)
+    .replace('<html lang="th">', '<html lang="en">')
+    .replace("./app.js", "./app.en.js")
+    .replace("./app.webmanifest", "./app.en.webmanifest"),
 );
 for (const file of ["style.css", "app.webmanifest", "privacy.html", "terms.html"])
   cp("src/" + file, out + file);
@@ -117,15 +128,28 @@ if (
 )
   throw Error("Missing a recorded or spoken coaching cue");
 write(out + "coach.json", JSON.stringify(studioClips));
-await build({
-  entryPoints: ["src/app.js"],
-  bundle: true,
-  format: "esm",
-  outfile: out + "app.js",
-  target: "safari16",
-  minify: true,
-  external: ["./vision/vision.js", "./cloud.js"],
-});
+const inEnglish = {
+  name: "english",
+  setup: (b) =>
+    b.onLoad({ filter: /[\\/]src[\\/][^\\/]+\.js$/ }, ({ path }) => {
+      const contents = translate(read(path, "utf8"), english, missing);
+      // 0E3F is the baht sign, which stays.
+      if (!missing.size && /[\u0e01-\u0e3a\u0e40-\u0e7f]/.test(contents)) throw Error("Thai text left in " + path);
+      return { contents };
+    }),
+};
+for (const [outfile, plugins] of [["app.js", []], ["app.en.js", [inEnglish]]])
+  await build({
+    entryPoints: ["src/app.js"],
+    bundle: true,
+    format: "esm",
+    outfile: out + outfile,
+    target: "safari16",
+    minify: true,
+    external: ["./vision/vision.js", "./cloud.js"],
+    plugins,
+  });
+if (missing.size) throw Error("No English for:\n" + [...missing].join("\n"));
 await build({
   entryPoints: ["src/cloud.js"],
   bundle: true,

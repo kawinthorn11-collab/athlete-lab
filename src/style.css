@@ -254,6 +254,10 @@ header .wrap {
 #tools {
   gap: 4px;
 }
+.lang {
+  font-size: 13px;
+  font-weight: 700;
+}
 .profile {
   background: #232724;
   border: 1px solid #383d39;

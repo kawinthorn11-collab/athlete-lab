@@ -17,7 +17,7 @@ out.mkdir(parents=True, exist_ok=True)
 with sync_playwright() as pw:
     b = pw.chromium.launch(headless=True)
     p = b.new_page(
-        reduced_motion="reduce",
+        locale="th-TH", reduced_motion="reduce",
         viewport={"width": 390, "height": 844},
         is_mobile=True,
         has_touch=True,
@@ -72,7 +72,7 @@ with sync_playwright() as pw:
         expect(p.locator("dialog")).to_be_hidden()
     assert not errors, errors
     # A contact sheet of both ends of every move, for review by eye.
-    sheet = b.new_page(viewport={"width": 1500, "height": 1200}, device_scale_factor=1)
+    sheet = b.new_page(locale="th-TH", viewport={"width": 1500, "height": 1200}, device_scale_factor=1)
     sheet.goto(base + "licenses.txt")
     sheet.evaluate(
         """rows=>{document.body.innerHTML='<h1>PETE / ATHLETE LAB</h1><main>'+rows.map(([t,m])=>`<section><h2>${t}</h2><img src="./moves/${m}-0.webp"><img src="./moves/${m}-1.webp"></section>`).join('')+'</main>';

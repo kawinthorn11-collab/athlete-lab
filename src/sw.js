@@ -29,7 +29,7 @@ self.addEventListener("message", (e) => {
 });
 self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET" || !e.request.url.startsWith(base)) return;
-  const path = e.request.url.slice(base.length).split("?")[0] || "index.html";
+  const path = e.request.url.slice(base.length).split("?")[0].replace(/^en$/, "en.html") || "index.html";
   if (!assets.includes(path)) return;
   e.respondWith(
     (async () => {

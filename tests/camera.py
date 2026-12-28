@@ -22,7 +22,7 @@ with sync_playwright() as pw:
         headless=True,
         args=options,
     )
-    c = b.new_context()
+    c = b.new_context(locale="th-TH")
     p = c.new_page()
     errors = []
     outbound = []

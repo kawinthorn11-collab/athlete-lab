@@ -10,7 +10,7 @@ cases=[('unseen-plates',['basil','congee','sandwich','empty plate']),('blind',['
 with sync_playwright() as pw:
  for engine in [pw.chromium,pw.webkit]:
   b=engine.launch()
-  c=b.new_context(viewport={'width':390,'height':844},is_mobile=True,has_touch=True)
+  c=b.new_context(locale="th-TH", viewport={'width':390,'height':844},is_mobile=True,has_touch=True)
   p=c.new_page()
   problems=[]
   p.on('pageerror',lambda e:problems.append(str(e)[:120]))

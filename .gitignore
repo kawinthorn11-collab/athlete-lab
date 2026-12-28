@@ -27,3 +27,4 @@ ios/App/GoogleService-Info.plist
 !assets/moves/*.mp4
 !docs/moves/*.mp4
 !assets/moves/moves.json
+!src/lang/en.json

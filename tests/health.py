@@ -16,7 +16,7 @@ sample=dict(format="athlete-lab-health-1",at=now,
 def upload(value,name="athlete-lab-health.json"):return dict(name=name,mimeType="application/json",buffer=value if isinstance(value,bytes) else json.dumps(value).encode())
 def run(engine,width):
  b=engine.launch(headless=True)
- c=b.new_context(viewport=dict(width=width,height=844 if width==390 else 960),accept_downloads=True,reduced_motion="reduce")
+ c=b.new_context(locale="th-TH", viewport=dict(width=width,height=844 if width==390 else 960),accept_downloads=True,reduced_motion="reduce")
  p=c.new_page();p.set_default_timeout(8000);issues=[]
  p.on("pageerror",lambda e:issues.append(str(e)));p.on("dialog",lambda d:issues.append("script ran"))
  p.on("console",lambda m:issues.append(m.text[:120]) if m.type=="error" else None)

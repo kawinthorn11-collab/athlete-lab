@@ -18,7 +18,7 @@ HTMLMediaElement.prototype.play=function(){
 }"""
 async def check(engine,width,week):
  b=await engine.launch(headless=True)
- c=await b.new_context(viewport={'width':width,'height':844 if width==390 else 980},is_mobile=width==390,has_touch=width==390)
+ c=await b.new_context(locale="th-TH", viewport={'width':width,'height':844 if width==390 else 980},is_mobile=width==390,has_touch=width==390)
  p=await c.new_page()
  issues=[]
  p.on('pageerror',lambda e:issues.append(str(e)))

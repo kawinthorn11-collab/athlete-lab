@@ -22,7 +22,7 @@ with tempfile.TemporaryDirectory() as folder,sync_playwright() as pw:
     for i,n in [(0,28),(1,5),(2,5),(3,12),(2,5),(1,5),(0,16),(1,5),(2,5),(3,12),(2,5),(1,5),(0,32)]:
       y.write((b"FRAME\n"+stages[i])*n)
  b=pw.chromium.launch(headless=True,args=["--use-fake-device-for-media-stream","--use-fake-ui-for-media-stream","--use-file-for-fake-video-capture="+str(video)])
- c=b.new_context(viewport={"width":390,"height":844},has_touch=True,is_mobile=True)
+ c=b.new_context(locale="th-TH", viewport={"width":390,"height":844},has_touch=True,is_mobile=True)
  p=c.new_page()
  errors=[]
  requests=[]

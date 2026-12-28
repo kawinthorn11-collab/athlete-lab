@@ -15,7 +15,7 @@ def run(index,move):
     for i,n in [(0,28),(1,8),(2,14),(1,8),(0,46)]:
       y.write((b"FRAME\n"+stages[i])*n)
  b=pw.chromium.launch(headless=True,args=["--use-fake-device-for-media-stream","--use-fake-ui-for-media-stream","--use-file-for-fake-video-capture="+str(video)])
- c=b.new_context(viewport={"width":390,"height":844},has_touch=True,is_mobile=True)
+ c=b.new_context(locale="th-TH", viewport={"width":390,"height":844},has_touch=True,is_mobile=True)
  p=c.new_page()
  errors=[]
  c.on("request",lambda r:errors.append(r.method) if r.url.startswith("http") and (not r.url.startswith(base) or "?" in r.url or r.method!="GET") else None)

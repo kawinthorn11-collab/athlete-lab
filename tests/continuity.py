@@ -12,7 +12,7 @@ with sync_playwright() as pw:
     for engine in (pw.webkit, pw.chromium):
         b = engine.launch(headless=True)
         c = b.new_context(
-            viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True
+            locale="th-TH", viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True
         )
         errors = []
 

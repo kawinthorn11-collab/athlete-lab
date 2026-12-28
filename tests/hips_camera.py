@@ -18,7 +18,7 @@ def run(pw,name,stages,plan,want):
    y.write(b"YUV4MPEG2 W640 H480 F10:1 Ip A1:1 C420jpeg\n")
    for i,n in plan:y.write((b"FRAME\n"+stages[i])*n)
   b=pw.chromium.launch(headless=True,args=["--use-fake-device-for-media-stream","--use-fake-ui-for-media-stream","--use-file-for-fake-video-capture="+str(video)])
-  p=b.new_page(viewport=dict(width=1280,height=860));errors=[]
+  p=b.new_page(locale="th-TH", viewport=dict(width=1280,height=860));errors=[]
   p.on("pageerror",lambda e:errors.append(str(e)))
   p.goto(base,wait_until="networkidle",timeout=90000)
   p.locator('nav [data-do="nav:2"]').click();p.locator('[data-do="scan"]').click()
@@ -45,7 +45,7 @@ def follows(pw):
    y.write(b"YUV4MPEG2 W640 H480 F30:1 Ip A1:1 C420jpeg\n")
    for f in frames:y.write(b"FRAME\n"+f)
   b=pw.chromium.launch(headless=True,args=["--use-fake-device-for-media-stream","--use-fake-ui-for-media-stream","--use-file-for-fake-video-capture="+str(video)])
-  p=b.new_page(viewport=dict(width=1280,height=860));p.goto(base,wait_until="networkidle",timeout=90000)
+  p=b.new_page(locale="th-TH", viewport=dict(width=1280,height=860));p.goto(base,wait_until="networkidle",timeout=90000)
   p.locator('nav [data-do="nav:2"]').click();p.locator('[data-do="scan"]').click()
   p.locator("#scanChoice").select_option("air");p.locator('[data-do="camera"]').click()
   expect(p.locator("#angle")).to_contain_text("จับจากสะโพก",timeout=20000)

@@ -32,7 +32,7 @@ with TemporaryDirectory() as root, sync_playwright() as pw:
         thread.start()
         url = f"http://127.0.0.1:{s.server_port}/athlete-lab/"
         b = engine.launch(headless=True)
-        c = b.new_context()
+        c = b.new_context(locale="th-TH")
         p = c.new_page()
 
         def click(key):

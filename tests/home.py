@@ -14,7 +14,7 @@ with sync_playwright() as pw:
     for engine in [pw.webkit, pw.chromium]:
         browser = engine.launch(headless=True)
         p = browser.new_page(
-            viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True
+            locale="th-TH", viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True
         )
         errs = []
         unexpected = []

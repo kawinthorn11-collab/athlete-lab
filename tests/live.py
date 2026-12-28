@@ -13,7 +13,7 @@ export async function send(part,v){window.sent.push([part,v])}
 export async function leave(wipe){window.left.push(wipe);localStorage.removeItem('fake');on.user(null)}
 """
 def run(engine,width):
- b=engine.launch(headless=True);c=b.new_context(viewport=dict(width=width,height=844 if width==390 else 960),service_workers="block",reduced_motion="reduce")
+ b=engine.launch(headless=True);c=b.new_context(locale="th-TH", viewport=dict(width=width,height=844 if width==390 else 960),service_workers="block",reduced_motion="reduce")
  p=c.new_page();p.set_default_timeout(8000);issues=[]
  p.on("pageerror",lambda e:issues.append(str(e)))
  loads=[]

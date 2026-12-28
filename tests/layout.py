@@ -22,7 +22,7 @@ with sync_playwright() as pw:
         (1440, 900),
     ]:
         p = b.new_page(
-            viewport=dict(width=w, height=h),
+            locale="th-TH", viewport=dict(width=w, height=h),
             is_mobile=w <= 430,
             has_touch=w <= 430,
             reduced_motion="reduce",

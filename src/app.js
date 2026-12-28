@@ -53,6 +53,9 @@ import { startCamera, stopCamera } from "./camera.js";
 const $ = (q) => document.querySelector(q),
   main = $("main"),
   dialog = $("dialog");
+// build.mjs makes the English page and script from this same source; both share the saved data.
+const english = document.documentElement.lang === "en",
+  langKey = "athlete-lab-lang";
 const icon = (name) =>
   `<svg class="icon" aria-hidden="true"><use href="#i-${name}"/></svg>`;
 const btn = (doIt, html, cls = "", extra = "") =>
@@ -218,7 +221,7 @@ function render() {
   if (!db) return;
   const running = db.active || db.timer;
   $("#tools").innerHTML =
-    `<span class="connection" role="status">${ready ? icon("circle-check") + " ออฟไลน์ได้" : navigator.onLine ? "ออนไลน์" : "ออฟไลน์"}</span>${ico("voice", db.voice.muted ? "volume-x" : "volume-2", "เสียงโค้ช")}${ico("profile", "user-round", "โปรไฟล์และข้อมูล", "profile")}`;
+    `<span class="connection" role="status">${ready ? icon("circle-check") + " ออฟไลน์ได้" : navigator.onLine ? "ออนไลน์" : "ออฟไลน์"}</span>${btn("lang", english ? "TH" : "EN", "square lang", 'aria-label="EN ใช้ภาษาอังกฤษ"')}${ico("voice", db.voice.muted ? "volume-x" : "volume-2", "เสียงโค้ช")}${ico("profile", "user-round", "โปรไฟล์และข้อมูล", "profile")}`;
   $("nav").innerHTML =
     `<div>${tabs.map(([i, label], n) => btn("nav:" + n, icon(i) + `<span>${n === 0 && running ? "กำลังฝึก" : label}</span>`, n === page ? "selected" : "", n === page ? 'aria-current="page"' : "")).join("")}</div>`;
   main.innerHTML =
@@ -278,7 +281,7 @@ function locationSelector() {
     )
     .join(
       "",
-    )}</div>${home ? btn("gear", icon("sliders-horizontal") + " อุปกรณ์", "link") : "<small>06:00–09:00</small>"}</div>`;
+    )}</div>${home ? btn("gear", icon("sliders-horizontal") + " อุปกรณ์", "link") : english ? "" : "<small>06:00–09:00</small>"}</div>`;
 }
 function homeKit() {
   return `<details><summary>อุปกรณ์ที่บ้าน</summary><p>${db.profile.gear.map((k) => equipment[k]).join(" · ") || "ใช้เฉพาะน้ำหนักตัว"} เลือกใช้อุปกรณ์ที่ตรวจแล้วว่ามั่นคงเท่านั้น ไม่ต้องมีม้านั่งหรือแร็ก บาร์โหนสูงเกินให้เลือกท่าอื่นแทน</p>${btn("gear", "จัดอุปกรณ์", "wide")}</details>`;
@@ -865,7 +868,7 @@ function voiceOptions(id = "intro") {
    [0.6, 0.8, 0.9, 1, 1.1, 1.25, 1.5].map((r) => [r, r + "×"]),
    v.rate,
  )}
- <div class="row">${btn("testVoice", icon("play") + (previewCue === "intro" ? " ทดลองฟัง" : " ฟังคำแนะนำ"), "grow")}${btn("stopVoice", "หยุด", "compact")}</div>
+ <div class="row">${btn("testVoice", icon("play") + (previewCue === "intro" ? " ทดลองฟัง" : " ฟังคำแนะนำ"), "grow")}${btn("stopVoice", "หยุดเสียง", "compact")}</div>
  ${btn("testRest",icon("play")+" ลองเสียงจบเซ็ตและเตือนพักแบบย่อ","wide")}
  ${toggle("coachEnabled", "เปิดเสียงโค้ชระหว่างฝึก", !v.muted)}
  <small>บอกจบเซ็ตและเวลาพัก เตือนเมื่อเหลือ 10 วินาที แล้วบอกท่าถัดไปอัตโนมัติ เสียงออกตามอุปกรณ์ที่ iPhone หรือ Mac เลือก ลองฟังผ่าน AirPods ก่อนเริ่ม</small>
@@ -1111,7 +1114,7 @@ function nutrition() {
   );
 }
 function chart(label, samples, max = 0) {
-  if (!samples.length) return "<p>ยังไม่มีข้อมูล" + label + "</p>";
+  if (!samples.length) return `<p>ยังไม่มีข้อมูล${label}</p>`;
   const data = samples.slice(-14),
     top = max || Math.max(...data.map((x) => x[1]), 1);
   return `<h3>${label}</h3><div class="chart">${data.map(([date, val]) => `<div><b>${val}</b><i style="height:${(val / top) * 80}px"></i><small>${date.slice(-2)}/${date.slice(5, 7)}</small></div>`).join("")}</div>`;
@@ -1381,7 +1384,7 @@ function stats() {
      .map((x) => `<p>${sampleTime(x.at)} · ${x.bpm} BPM · ${x.source}</p>`)
      .join("") || "<p>ยังไม่มีบันทึก</p>"
  }</details>
- </section><section><div id="trend">${exerciseTrend()}</div>${section("ประวัติ", "<small>" + events.length + " ครั้ง</small>")}
+ </section><section><div id="trend">${exerciseTrend()}</div>${section("ประวัติ", `<small>${events.length} ครั้ง</small>`)}
  ${events.map((a) => `<details><summary><span class="grow">${titles[a.kind]}<small>${when(a.end)}${a.place ? " · " + locations[a.place] : ""}</small></span>${clock(a.elapsed)}</summary>${sessionMeasures(a)}${a.sets ? logDetails(a) : "<p>เวลาที่จับจริง ไม่รวมช่วงหยุดนาฬิกา</p>"}</details>`).join("") || "<p>จบการฝึกพร้อมเซ็ตอย่างน้อยหนึ่งชุด หรือบันทึกเวลาเดินและบาส เพื่อสร้างกราฟแรก</p>"}
  ${btn("photos", icon("camera") + " ภาพติดตามส่วนตัว", "wide flat")}
  </section></div>`
@@ -1664,7 +1667,7 @@ function editLogged(i) {
 function planOptions() {
   modal(
     "ปรับความหนัก",
-    `<p>ถ้ายังล้าหรือกลับมาฝึกใหม่ ลดเหลือ 1 เซ็ตต่อท่า เหลือแรงอย่างน้อย 3 ครั้ง ถ้าเจ็บหรือไม่สบายให้พัก</p>${btn("level:easy", "เบา · 1 เซ็ต", "wide")}${btn("level:normal", "ตามโปรแกรม · " + dose(w, false).sets + " เซ็ต", "wide")}${btn("checkin", "บันทึกความพร้อม", "wide flat")}`,
+    `<p>ถ้ายังล้าหรือกลับมาฝึกใหม่ ลดเหลือ 1 เซ็ตต่อท่า เหลือแรงอย่างน้อย 3 ครั้ง ถ้าเจ็บหรือไม่สบายให้พัก</p>${btn("level:easy", "เบา · 1 เซ็ต", "wide")}${btn("level:normal", `ตามโปรแกรม · ${dose(w, false).sets} เซ็ต`, "wide")}${btn("checkin", "บันทึกความพร้อม", "wide flat")}`,
   );
 }
 function previewBackup(incoming) {
@@ -2276,6 +2279,10 @@ document.addEventListener("click", async (e) => {
         else
           speak(voices[number("chosen")], number("rate"), script[previewCue]);
         break;
+      case "lang":
+        localStorage.setItem(langKey, english ? "th" : "en");
+        location.assign(english ? "./" : "./en.html");
+        break;
       case "stopVoice":
         stopVoice();
         break;
@@ -2339,7 +2346,7 @@ document.addEventListener("click", async (e) => {
         db.meals.push({ date: dayKey(), id: n });
         await persist();
         render();
-        toast("บันทึก " + food[n][0] + " แล้ว");
+        toast(`บันทึก ${food[n][0]} แล้ว`);
         break;
       case "uneat":reopenDay();
         db.meals.splice(n, 1);
@@ -2504,7 +2511,15 @@ window.addEventListener("pagehide", stopVoice);
 setInterval(tick, 300);
 async function init() {
   try {
-    const data = await open();
+    const data = await open(),
+      chosen = localStorage.getItem(langKey);
+    // A new visitor whose browser does not read Thai starts in English. People with a log keep their page.
+    if (!english && (chosen === "en" || (!chosen && !data && !navigator.languages.some((x) => /^th\b/i.test(x))))) {
+      localStorage.setItem(langKey, "en");
+      location.replace("./en.html");
+      return;
+    }
+    if (english) localStorage.setItem(langKey, "en");
     if (data?.sealed) {
       lockedData = data;
       unlockView();

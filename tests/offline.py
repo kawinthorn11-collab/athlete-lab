@@ -23,7 +23,7 @@ with TemporaryDirectory() as root, sync_playwright() as pw:
         thread.start()
         b = engine.launch(headless=True)
         p = b.new_page(
-            is_mobile=True, has_touch=True, viewport={"width": 390, "height": 844}
+            locale="th-TH", is_mobile=True, has_touch=True, viewport={"width": 390, "height": 844}
         )
         errors = []
         p.on("pageerror", lambda e: errors.append(str(e)))
