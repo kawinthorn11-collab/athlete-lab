@@ -22,3 +22,8 @@ __pycache__/
 
 xcuserdata/
 ios/App/GoogleService-Info.plist
+
+# Exercise demos made for the site; any other video stays private.
+!assets/moves/*.mp4
+!docs/moves/*.mp4
+!assets/moves/moves.json

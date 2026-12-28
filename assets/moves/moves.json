@@ -1,0 +1,422 @@
+{
+ "air": {
+  "turn": 0.452,
+  "down": true,
+  "wide": false
+ },
+ "ankle": {
+  "still": true,
+  "down": true,
+  "wide": false
+ },
+ "arnold": {
+  "still": true,
+  "down": false,
+  "wide": false
+ },
+ "assisted": {
+  "turn": 0.5,
+  "down": false,
+  "wide": false
+ },
+ "barDead": {
+  "turn": 0.49,
+  "down": false,
+  "wide": false
+ },
+ "barRdl": {
+  "turn": 0.535,
+  "down": true,
+  "wide": false
+ },
+ "barRow": {
+  "turn": 0.453,
+  "down": false,
+  "wide": false
+ },
+ "barcurl": {
+  "turn": 0.487,
+  "down": false,
+  "wide": false
+ },
+ "benchPress": {
+  "turn": 0.628,
+  "down": true,
+  "wide": true
+ },
+ "bicycle": {
+  "still": true,
+  "down": false,
+  "wide": true
+ },
+ "bird": {
+  "turn": 0.635,
+  "down": false,
+  "wide": true
+ },
+ "bridge": {
+  "turn": 0.473,
+  "down": false,
+  "wide": true
+ },
+ "bulgarian": {
+  "turn": 0.583,
+  "down": true,
+  "wide": false
+ },
+ "cat": {
+  "turn": 0.623,
+  "down": false,
+  "wide": true
+ },
+ "chestRow": {
+  "turn": 0.439,
+  "down": false,
+  "wide": false
+ },
+ "chinup": {
+  "still": true,
+  "down": false,
+  "wide": false
+ },
+ "clam": {
+  "still": true,
+  "down": false,
+  "wide": true
+ },
+ "climber": {
+  "turn": 0.266,
+  "down": false,
+  "wide": true
+ },
+ "closePush": {
+  "still": true,
+  "down": true,
+  "wide": true
+ },
+ "conc": {
+  "turn": 0.722,
+  "down": false,
+  "wide": false
+ },
+ "crunch": {
+  "turn": 0.393,
+  "down": false,
+  "wide": true
+ },
+ "curl": {
+  "turn": 0.333,
+  "down": false,
+  "wide": false
+ },
+ "curlUp": {
+  "turn": 0.651,
+  "down": false,
+  "wide": false
+ },
+ "dbCalf": {
+  "still": true,
+  "down": false,
+  "wide": false
+ },
+ "dbLunge": {
+  "turn": 0.531,
+  "down": true,
+  "wide": false
+ },
+ "dbRow": {
+  "turn": 0.385,
+  "down": false,
+  "wide": false
+ },
+ "deadbug": {
+  "turn": 0.448,
+  "down": false,
+  "wide": true
+ },
+ "donkey": {
+  "turn": 0.542,
+  "down": false,
+  "wide": true
+ },
+ "floor": {
+  "turn": 0.455,
+  "down": true,
+  "wide": true
+ },
+ "floorFly": {
+  "turn": 0.729,
+  "down": true,
+  "wide": true
+ },
+ "freehinge": {
+  "turn": 0.492,
+  "down": true,
+  "wide": false
+ },
+ "frontRaise": {
+  "turn": 0.307,
+  "down": false,
+  "wide": false
+ },
+ "frontSquat": {
+  "turn": 0.632,
+  "down": true,
+  "wide": false
+ },
+ "heelTap": {
+  "turn": 0.5,
+  "down": false,
+  "wide": true
+ },
+ "hinge": {
+  "turn": 0.603,
+  "down": true,
+  "wide": false
+ },
+ "hipRock": {
+  "still": true,
+  "down": false,
+  "wide": false
+ },
+ "hipThrust": {
+  "turn": 0.37,
+  "down": false,
+  "wide": true
+ },
+ "hydrant": {
+  "turn": 0.518,
+  "down": false,
+  "wide": true
+ },
+ "incline": {
+  "turn": 0.511,
+  "down": true,
+  "wide": false
+ },
+ "inclinePush": {
+  "turn": 0.558,
+  "down": true,
+  "wide": false
+ },
+ "jack": {
+  "turn": 0.64,
+  "down": false,
+  "wide": false
+ },
+ "kickback": {
+  "turn": 0.744,
+  "down": false,
+  "wide": false
+ },
+ "kneePush": {
+  "turn": 0.563,
+  "down": true,
+  "wide": true
+ },
+ "lateral": {
+  "turn": 0.609,
+  "down": true,
+  "wide": false
+ },
+ "legRaise": {
+  "turn": 0.512,
+  "down": true,
+  "wide": true
+ },
+ "lunge": {
+  "turn": 0.587,
+  "down": true,
+  "wide": false
+ },
+ "march": {
+  "turn": 0.5,
+  "down": false,
+  "wide": false
+ },
+ "needle": {
+  "still": true,
+  "down": true,
+  "wide": true
+ },
+ "pike": {
+  "turn": 0.635,
+  "down": true,
+  "wide": true
+ },
+ "press": {
+  "turn": 0.5,
+  "down": false,
+  "wide": false
+ },
+ "pullover": {
+  "turn": 0.589,
+  "down": true,
+  "wide": true
+ },
+ "pullup": {
+  "turn": 0.414,
+  "down": false,
+  "wide": false
+ },
+ "pushup": {
+  "turn": 0.614,
+  "down": true,
+  "wide": true
+ },
+ "raise": {
+  "turn": 0.37,
+  "down": false,
+  "wide": false
+ },
+ "rear": {
+  "still": true,
+  "down": false,
+  "wide": false
+ },
+ "revCrunch": {
+  "still": true,
+  "down": false,
+  "wide": true
+ },
+ "reverse": {
+  "still": true,
+  "down": false,
+  "wide": true
+ },
+ "row": {
+  "turn": 0.5,
+  "down": false,
+  "wide": false
+ },
+ "scapPull": {
+  "still": true,
+  "down": false,
+  "wide": false
+ },
+ "seated": {
+  "turn": 0.324,
+  "down": false,
+  "wide": false
+ },
+ "shoulderTap": {
+  "turn": 0.5,
+  "down": false,
+  "wide": true
+ },
+ "shrug": {
+  "still": true,
+  "down": false,
+  "wide": false
+ },
+ "sideBend": {
+  "turn": 0.551,
+  "down": true,
+  "wide": false
+ },
+ "sideLeg": {
+  "turn": 0.467,
+  "down": false,
+  "wide": true
+ },
+ "sideRaise": {
+  "still": true,
+  "down": false,
+  "wide": false
+ },
+ "singleBridge": {
+  "still": true,
+  "down": false,
+  "wide": true
+ },
+ "skater": {
+  "turn": 0.58,
+  "down": false,
+  "wide": false
+ },
+ "skull": {
+  "turn": 0.564,
+  "down": true,
+  "wide": true
+ },
+ "slRdl": {
+  "turn": 0.593,
+  "down": true,
+  "wide": false
+ },
+ "split": {
+  "turn": 0.52,
+  "down": true,
+  "wide": false
+ },
+ "squat": {
+  "turn": 0.48,
+  "down": true,
+  "wide": false
+ },
+ "squeeze": {
+  "turn": 0.438,
+  "down": false,
+  "wide": false
+ },
+ "step": {
+  "still": true,
+  "down": false,
+  "wide": false
+ },
+ "stepUp": {
+  "turn": 0.509,
+  "down": false,
+  "wide": false
+ },
+ "sumo": {
+  "turn": 0.513,
+  "down": true,
+  "wide": false
+ },
+ "sumoDb": {
+  "turn": 0.615,
+  "down": true,
+  "wide": false
+ },
+ "superman": {
+  "turn": 0.492,
+  "down": false,
+  "wide": true
+ },
+ "thigh": {
+  "turn": 0.393,
+  "down": false,
+  "wide": false
+ },
+ "triExt": {
+  "turn": 0.642,
+  "down": true,
+  "wide": false
+ },
+ "twist": {
+  "turn": 0.5,
+  "down": false,
+  "wide": false
+ },
+ "w": {
+  "still": true,
+  "down": false,
+  "wide": true
+ },
+ "wall": {
+  "turn": 0.536,
+  "down": true,
+  "wide": false
+ },
+ "wrist": {
+  "still": true,
+  "down": false,
+  "wide": false
+ },
+ "zottman": {
+  "still": true,
+  "down": false,
+  "wide": false
+ }
+}
