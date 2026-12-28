@@ -79,7 +79,7 @@ const active = obj({
   warnedAt: ms.nullable().optional(),
   measurement: measure.optional(),
   formOK:z.boolean().optional(),
-  draft: z.array(z.string().regex(/^\d{0,3}(?:\.\d{0,2})?$/)).length(3),
+  draft: z.array(z.string().regex(/^\d{0,4}(?:\.\d{0,2})?$/)).length(3),
 }).refine(validSession);
 const check = obj({
   date,
@@ -154,6 +154,7 @@ const schema = obj({
     planBase: int(1000,8000).optional(),
     surplus: z.union([z.literal(5),z.literal(10),z.literal(15)]).optional(),
     adult: z.boolean().optional(),
+    unit: z.enum(["kg","lb"]).optional(),
   }),
   voice: obj({
     name: z.string().max(300),

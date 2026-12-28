@@ -7,7 +7,7 @@ import {recognize,dishTag,hints} from "./vision-match.js";
 import {kcal,mealValue,consumedToday} from "./food.js";
 import {categories,views} from "./extra-moves.js";
 import {available} from "./training.js";
-import {progressFor,loadType,loadAdvice,loadLabel,weightNote,roundKg} from "./weights.js";
+import {progressFor,loadType,loadAdvice,loadLabel,weightNote,roundKg,useUnit,unitName,toKg,shown,load} from "./weights.js";
 import {scanGuide,tracks} from "./pose.js";
 import {reviewReps,tempo} from "./form.js";
 import {platePic,cover,shot,example,referenceIds} from "./gallery.js";
@@ -111,6 +111,17 @@ const input = (
   req = false,
 ) =>
   `<label>${label}<input type="number" inputmode="${step === 1 ? "numeric" : "decimal"}" id="${id}" min="${min}" max="${max}" step="${step}" value="${esc(value ?? "")}" ${req ? "required" : ""}></label>`;
+// Weight fields show the chosen unit. The limits stay inside the kilogram limits of the log.
+const weightInput = (id, label, kg, min, max, step, req) =>
+  input(id, label, shown(kg), Math.ceil(shown(min) * 10) / 10, Math.floor(shown(max) * 10) / 10, step, req);
+// A bar typed back in pounds must equal the saved bar, not miss it by a rounding error.
+const weightOf = (id, bar) => {
+  const kg = toKg(number(id));
+  return kg != null && Math.abs(kg - bar) < 0.005 ? bar : kg;
+};
+let switched; // The exact weight behind a rounded field, so switching back gives the same number.
+const unitPicker = () =>
+  `<div class="segments" role="group" aria-label="หน่วยน้ำหนัก">${[["kg", "กก."], ["lb", "ปอนด์"]].map(([k, name]) => btn("unit:" + k, name, k === (db.profile.unit || "kg") ? "active" : "", `aria-pressed="${k === (db.profile.unit || "kg")}"`)).join("")}</div>`;
 const select = (id, label, pairs, v) =>
   `<label>${label}<select id="${id}">${pairs.map(([value, name]) => `<option value="${esc(value)}" ${value === v ? "selected" : ""}>${esc(name)}</option>`).join("")}</select></label>`;
 const toggle = (id, text, v) =>
@@ -219,6 +230,7 @@ function nav(n, top = true) {
 function render() {
   queueMicrotask(syncLock);
   if (!db) return;
+  useUnit(db.profile.unit);
   const running = db.active || db.timer;
   $("#tools").innerHTML =
     `<span class="connection" role="status">${ready ? icon("circle-check") + " ออฟไลน์ได้" : navigator.onLine ? "ออนไลน์" : "ออฟไลน์"}</span>${btn("lang", english ? "TH" : "EN", "square lang", 'aria-label="EN ใช้ภาษาอังกฤษ"')}${ico("voice", db.voice.muted ? "volume-x" : "volume-2", "เสียงโค้ช")}${ico("profile", "user-round", "โปรไฟล์และข้อมูล", "profile")}`;
@@ -539,7 +551,7 @@ function workout(a) {
  </section><section>
  ${section("เซ็ต " + (count(a) + 1) + " / " + plan.sets, btn("speak:" + id, icon(db.voice.muted ? "volume-x" : "volume-2") + " โค้ช", "link"))}
  <p>เป้า ${plan.reps} ครั้ง${both(id) ? " ต่อข้าง · ทำครบทั้งสองข้างแล้วบันทึกครั้งเดียว" : ""} · เหลือแรง ${plan.rir} ครั้ง</p>
- <form id="setForm"><div class="fields">${input("reps", "ครั้ง", a.draft[0], 1, 999, 1, true)}${input("kg", "กก.", a.draft[1], 0, 500, 0.01, true)}${input("rir", "RIR", a.draft[2], 0, 10, 1, true)}</div>
+ <form id="setForm"><div class="fields">${input("reps", "ครั้ง", a.draft[0], 1, 999, 1, true)}${input("kg", unitName(), a.draft[1], 0, shown(500), 0.01, true)}${input("rir", "RIR", a.draft[2], 0, 10, 1, true)}</div>
  <small>RIR คือจำนวนครั้งที่ยังทำต่อได้ด้วยฟอร์มที่ดี</small>
  ${loadType(id)!=="body"?toggle("formOK","เซ็ตนี้คุมท่าได้และไม่เจ็บ",!!a.formOK):""}
  <button class="primary wide">${icon("check")} บันทึกเซ็ต</button></form>
@@ -548,7 +560,7 @@ function workout(a) {
  <div class="row between">${btn("swap", "เปลี่ยนท่า", "flat")}${btn("skip", "ข้ามท่านี้ " + icon("skip-forward"), "flat")}</div>
  ${a.sets
    .filter((s) => s.index === i)
-   .map((s) => `<small>${s.reps} ครั้ง × ${s.kg} กก. · RIR ${s.rir??"—"}</small>`)
+   .map((s) => `<small>${s.reps} ครั้ง × ${load(s.kg)} · RIR ${s.rir??"—"}</small>`)
    .join("")}
  </section></div>` +
     foot
@@ -594,9 +606,8 @@ async function advance(skip = false, automatic = false) {
 async function addSet(scanned=false) {
   const a = db.active;
   if (!a || !a.since || a.part !== "sets" || a.restEnd !== null) return;
-  const [reps, kg, rir] = ["reps", "kg", "rir"].map((x) =>
-    Number($("#" + x).value),
-  );
+  const [reps, rir] = ["reps", "rir"].map((x) => Number($("#" + x).value));
+  const kg = weightOf("kg", db.profile.barMass) ?? 0;
   stopVoice();
   const id=a.list[a.index];
   if(!validWeight(id,kg))return toast("กรุณาตรวจน้ำหนัก");
@@ -607,7 +618,7 @@ async function addSet(scanned=false) {
   setReview=pendingReview?{at:a.sets.at(-1).at,lines:pendingReview}:null;
   pendingReview=null;
   delete a.measurement;delete a.formOK;
-  a.draft = [String(reps), String(Math.round(kg * 100) / 100), ""];
+  a.draft = [String(reps), String(shown(kg)), ""];
   const plan = dose(a.week, a.easy);
   if (a.index===a.list.length-1 && count(a) >= plan.sets) await advance();
   else {
@@ -672,7 +683,7 @@ function logDetails(a) {
         const sets = a.sets.filter((x) => x.index === i);
         return !sets.length
           ? ""
-          : `<div class="logged"><b>${exercises[id][0]}</b>${sets.map((s) => `<small>${s.reps} ครั้ง · ${loadType(id)==="bar"&&!s.bar?s.kg+" กก. รวมบาร์":weightNote(id,s.kg,s.bar)} · RIR ${s.rir??"—"}${s.counted?" • สแกน":""}</small>${setMeasurement(s)}${a===db.active?btn("editSet:"+a.sets.indexOf(s),"แก้เซ็ต","flat"):""}`).join("")}</div>`;
+          : `<div class="logged"><b>${exercises[id][0]}</b>${sets.map((s) => `<small>${s.reps} ครั้ง · ${loadType(id)==="bar"&&!s.bar?load(s.kg)+" รวมบาร์":weightNote(id,s.kg,s.bar)} · RIR ${s.rir??"—"}${s.counted?" • สแกน":""}</small>${setMeasurement(s)}${a===db.active?btn("editSet:"+a.sets.indexOf(s),"แก้เซ็ต","flat"):""}`).join("")}</div>`;
       })
       .join("") || "<p>ยังไม่มีเซ็ต จึงไม่นับเป็นครั้งฝึก</p>"
   );
@@ -1040,7 +1051,7 @@ function displayBulk(){
 function weighIn(){
  const d=dayKey(), entry=bodyWeights(db).find(([k])=>k===d);
  modal("ชั่งน้ำหนัก",`<form id="weighForm"><p>บันทึกวันนี้ · ${short(d)} ชั่งเวลาใกล้เคียงกัน เช่น หลังตื่นนอน ก่อนมื้อแรก</p>
- ${input("weighKg","น้ำหนักที่ชั่งได้ (กก.)",entry?.[1],20,400,.01,true)}
+ ${weightInput("weighKg",`น้ำหนักที่ชั่งได้ (${unitName()})`,entry?.[1],20,400,.01,true)}
  <button class="primary wide">${entry?"แก้ค่าวันนี้":"บันทึกในเครื่อง"}</button></form>`);
 }
 function saveWeight(kg) {
@@ -1055,8 +1066,8 @@ function progressBulk(){
  return `<div class="bulkReview">
  ${section("น้ำหนักและพลังงาน",btn("weigh",icon("plus")+" ชั่งวันนี้","link"))}
  ${r.percent==null?`<p>ชั่งสัปดาห์นี้ ${r.n[0]}/7 วัน · สัปดาห์ก่อน ${r.n[1]}/7 วัน</p>`:
- `<b class="accent">${r.prior.toFixed(2)} → ${r.current.toFixed(2)} กก. (${r.percent>0?"+":""}${r.percent.toFixed(2)}%)</b><small>ค่าเฉลี่ย 7 วันล่าสุดเทียบกับ 7 วันก่อนหน้า</small>`}
- ${r.weights.length?chart("น้ำหนัก (กก.)",r.weights):""}
+ `<b class="accent">${shown(r.prior).toFixed(2)} → ${shown(r.current).toFixed(2)} ${unitName()} (${r.percent>0?"+":""}${r.percent.toFixed(2)}%)</b><small>ค่าเฉลี่ย 7 วันล่าสุดเทียบกับ 7 วันก่อนหน้า</small>`}
+ ${r.weights.length?chart(`น้ำหนัก (${unitName()})`,r.weights.map(([day,kg])=>[day,shown(kg)])):""}
  <small>จดครบวัน ${r.intake.length}/14 วัน${r.avg?" · เฉลี่ย "+energyText(r.avg)+" / วัน":""}</small>
  ${isAdult(db.profile)&&enabledBulk()?`<p>${nextReview(r)}</p><small>น้ำ เกลือ และเวลาที่ชั่งมีผลต่อตัวเลข น้ำหนักไม่ได้แยกกล้ามเนื้อออกจากไขมัน</small>`:""}
  ${r.proposal?btn("bulk","ทบทวนฐานพลังงานจาก 14 วัน","wide outline"):""}
@@ -1154,13 +1165,13 @@ function exerciseTrend(){
  const last=rows.at(-1),before=rows.at(-2);
  const type=loadType(id),body=type==="body";
  const unit={body:"",pair:"ต่อลูก",single:"ลูกเดียว",side:"ต่อข้าง",bar:"รวมบาร์"}[type];
- const delta=before?(body?last.reps-before.reps:roundKg(last.peak-before.peak)):null;
+ const delta=before?(body?last.reps-before.reps:shown(last.peak-before.peak)):null;
  return `<div class="movementReport">
  ${section("พัฒนาการรายท่า",btn("move:"+id,"ดูท่า "+icon("arrow-up-right"),"link"))}
  ${select("reportMove","เลือกจากประวัติ",ids.map(k=>[k,exercises[k][0]]),id)}
  <small>ครั้งล่าสุด ${when(last.end)} · ${last.sets} เซ็ต · ${last.reps} ครั้ง${both(id)?" ต่อข้าง":""}</small>
- ${chart(body?"จำนวนครั้งรวม"+(both(id)?"ต่อข้าง":""):"น้ำหนักสูงสุดที่ใช้ · กก. "+unit,rows.map(r=>[dateAt(r.end),body?r.reps:r.peak]))}
- ${delta!=null?`<b>เทียบครั้งก่อน ${delta>0?"+":""}${delta} ${body?"ครั้ง":"กก. "+unit}</b>`:"<small>เมื่อฝึกท่านี้อีกครั้ง จะเห็นผลต่างที่นี่</small>"}
+ ${chart(body?"จำนวนครั้งรวม"+(both(id)?"ต่อข้าง":""):"น้ำหนักสูงสุดที่ใช้ · "+unitName()+" "+unit,rows.map(r=>[dateAt(r.end),body?r.reps:shown(r.peak)]))}
+ ${delta!=null?`<b>เทียบครั้งก่อน ${delta>0?"+":""}${delta} ${body?"ครั้ง":unitName()+" "+unit}</b>`:"<small>เมื่อฝึกท่านี้อีกครั้ง จะเห็นผลต่างที่นี่</small>"}
  ${form.length?`<details><summary>${icon("scan-line")} จังหวะจากกล้อง</summary>
  ${chart("เวลาต่อรอบเฉลี่ย (วินาที)",form.map(r=>[dateAt(r.end),r.tempo]))}
  <small>รวม ${sum(form,r=>r.cycles)} รอบที่กล้องอ่านครบ เฉพาะครั้งฝึกที่มีข้อมูลกล้อง จำนวนในประวัติอาจต่างเมื่อแก้ด้วยมือ</small></details>`:""}
@@ -1310,11 +1321,13 @@ function healthPanel() {
  <div class="healthGrid">${Object.entries(healthInfo)
    .filter(([k]) => h.metrics[k])
    .map(([k, [name, unit, bars]]) => {
-     const m = h.metrics[k],
-       days = recentDays(m.days, healthSpan),
+     const m = h.metrics[k], heavy = k === "weight";
+     if (heavy) unit = unitName();
+     const all = heavy ? m.days.map((d) => ({ ...d, value: shown(d.value) })) : m.days,
+       days = recentDays(all, healthSpan),
        mean = average(k, days, h.at),
        show = (v) => v.toLocaleString("th-TH");
-     const last = days.at(-1) || m.days.at(-1);
+     const last = days.at(-1) || all.at(-1);
      return `<figure class="measure"><figcaption>${name}</figcaption>
  <div class="macro"><strong>${show(last.value)}</strong> ${unit}<small>${short(last.date)}</small></div>
  ${days.length ? healthPlot(days, healthSpan, bars) : `<p>ไม่มีค่าใน ${healthSpan} วันล่าสุด</p>`}
@@ -1365,7 +1378,7 @@ function stats() {
      .reverse()
      .map(
        (x) =>
-         `<p>${x.date} · ${x.effort}/10 · ${talkNames[x.talk]} ${x.kg ? " · " + x.kg + " กก." : ""}</p>`,
+         `<p>${x.date} · ${x.effort}/10 · ${talkNames[x.talk]} ${x.kg ? " · " + load(x.kg) : ""}</p>`,
      )
      .join("") || "<p>ยังไม่มีบันทึก</p>"
  }</details>
@@ -1423,7 +1436,7 @@ function checkin() {
    ],
    x?.hunger || "",
  )}
- ${input("weight", "น้ำหนักวันนี้ (กก.) · ไม่บังคับ", bodyWeights(db).find(([k])=>k===dayKey())?.[1], 20, 400)}
+ ${weightInput("weight", `น้ำหนักวันนี้ (${unitName()}) · ไม่บังคับ`, bodyWeights(db).find(([k])=>k===dayKey())?.[1], 20, 400)}
  <p>${stopInfo}</p><button class="primary wide">บันทึกวันนี้</button></form>`,
   );
 }
@@ -1453,9 +1466,9 @@ function profile() {
   const p = db.profile;
   modal(
     "ตั้งค่าการฝึก",
-    `<form id="profileForm"><p>กรอกในเครื่องเท่านั้น ข้ามอายุและน้ำหนักได้ ปรับตามความพร้อมจริง</p>
+    `${unitPicker()}<form id="profileForm"><p>กรอกในเครื่องเท่านั้น ข้ามอายุและน้ำหนักได้ ปรับตามความพร้อมจริง</p>
  <label>วันจันทร์ที่เริ่มสัปดาห์แรก<input type="date" id="anchor" min="2000-01-03" max="2199-01-01" required value="${p.anchor}"></label>
- <div class="row">${input("age", "อายุ (ปี)", p.age, 1, 120, 1)}${input("weight", "น้ำหนักเริ่มต้น (กก.)", p.kg, 20, 400)}</div>
+ <div class="row">${input("age", "อายุ (ปี)", p.age, 1, 120, 1)}${weightInput("weight", `น้ำหนักเริ่มต้น (${unitName()})`, p.kg, 20, 400)}</div>
  ${toggle("split", "พร้อมฝึก 4 วันตั้งแต่สัปดาห์ 5", p.split)}
  <small>เลือก Upper/Lower เมื่อเคยฝึกสม่ำเสมอ ฟื้นตัวดี และไม่มีอาการเจ็บ หากยังไม่พร้อมใช้ A/B 3 วันต่อไป</small>
  ${toggle("easy", "โหมดเบา · 1 เซ็ตต่อท่า", p.easy)}
@@ -1538,7 +1551,7 @@ function scan(requested="air") {
  modal("Rep scan",
    `<div class="scanPanel">${linked?'<b>'+exercises[id][0]+' • เซ็ต '+(count(a)+1)+'</b>':select("scanChoice","เลือกท่าที่จะนับ",list,id)}
     <p>${guide[1]} ลองช้า ๆ แบบไม่ถือของก่อน</p>
-    ${linked&&loadType(id)!=="body"?`<div class="scanWeight">${input("scanKg","กก.",$("#kg").value,0,500,.01,true)}<small>${loadLabel[loadType(id)]}<b id="scanLoad"></b></small></div>`:""}
+    ${linked&&loadType(id)!=="body"?`<div class="scanWeight">${input("scanKg",unitName(),$("#kg").value,0,shown(500),.01,true)}<small>${loadLabel[loadType(id)]}<b id="scanLoad"></b></small></div>`:""}
     ${liveSlot()}<div class="camera" hidden><video playsinline muted></video><canvas></canvas></div>
     <div id="range" aria-hidden="true" hidden><i></i></div>
     <div class="counterRow">${ico('repDown','minus','ลดหนึ่งครั้ง')}<div><output id="repCount">0</output><small> ครั้ง${both(id)?" / ข้าง":""}</small></div>${ico('repUp','plus','เพิ่มหนึ่งครั้ง')}</div>
@@ -1567,11 +1580,11 @@ function syncScanLoad(){
       kg.value=field.value;
       kg.dispatchEvent(new Event("input",{bubbles:true}));
    }
-   $("#scanLoad").textContent=kg.value?weightNote(id,kg.valueAsNumber,db.profile.barMass):"";
+   $("#scanLoad").textContent=kg.value?weightNote(id,weightOf("kg",db.profile.barMass),db.profile.barMass):"";
  }
  const opt=$("#autoSave");
  if(!opt)return;
- scanning.canAuto=kg.value!==""&&kg.checkValidity()&&validWeight(id,kg.valueAsNumber);
+ scanning.canAuto=kg.value!==""&&kg.checkValidity()&&validWeight(id,weightOf("kg",db.profile.barMass));
  opt.disabled=!scanning.canAuto;
  if(opt.disabled)opt.checked=false;
  $("#scanAdvice").textContent=opt.disabled?"กรอกน้ำหนักที่ใช้ให้ถูกต้องก่อนเปิดบันทึกอัตโนมัติ":"เก็บจำนวนครั้ง มุมข้อและจังหวะเฉลี่ยในเครื่อง เว้น RIR ไว้ให้แก้หลังเซ็ตได้";
@@ -1637,29 +1650,38 @@ function validWeight(id,kg){
  return loadType(id)==="body"?kg===0:loadType(id)==="bar"?kg>=(db.profile.barMass||.01):kg>0;
 }
 function increment(id){
- return loadType(id)==="bar"?(db.profile.plateStep?roundKg(2*db.profile.plateStep):null):db.profile.dumbStep;
+ return loadType(id)==="bar"?(db.profile.plateStep?2*db.profile.plateStep:null):db.profile.dumbStep;
 }
 function weightBlock(id,week,easy,active=false){
  const type=loadType(id),step=increment(id);
  const {text,previous,next}=loadAdvice(id,db.log,week,easy,step);
  return `<div class="weightHelp"><small>${loadLabel[type]}</small>
  ${active&&type!=="body"?'<output id="weightDetail"></output>':""}
- ${previous?`<small>ครั้งก่อน ${previous.reps} ครั้ง × ${previous.kg} กก. · RIR ${previous.rir??"ยังไม่ระบุ"}</small>`:""}
- ${active&&type!=="body"?`<div class="row adjust">${previous?.kg?btn("useKg:"+previous.kg,"ใช้เดิม "+previous.kg,"compact"):""}${next?btn("useKg:"+next,"ลอง "+next,"compact"):""}${step?btn("kgStep:-1","− "+step,"compact")+btn("kgStep:1","+ "+step,"compact"):""}${btn("loadSettings","ตั้งน้ำหนัก","link")}</div>`:""}
- <details ${!active?"open":""}><summary>ควรใช้กี่กิโลกรัม</summary><p>${text}</p>
+ ${previous?`<small>ครั้งก่อน ${previous.reps} ครั้ง × ${load(previous.kg)} · RIR ${previous.rir??"ยังไม่ระบุ"}</small>`:""}
+ ${active&&type!=="body"?`<div class="row adjust">${previous?.kg?btn("useKg:"+previous.kg,"ใช้เดิม "+shown(previous.kg),"compact"):""}${next?btn("useKg:"+next,"ลอง "+shown(next),"compact"):""}${step?btn("kgStep:-1","− "+shown(step),"compact")+btn("kgStep:1","+ "+shown(step),"compact"):""}${btn("loadSettings","ตั้งน้ำหนัก","link")}</div>`:""}
+ <details ${!active?"open":""}><summary>ควรใช้น้ำหนักเท่าไร</summary><p>${text}</p>
  <small>เพิ่มเมื่อทำครบช่วงบนด้วยฟอร์มดีและเหลือแรงมากกว่าเป้า 2 ครั้งฝึกติดกันเท่านั้น ไม่มีการประเมินจากรูปหรือการลองยกสูงสุด</small></details></div>`
 }
 function refreshWeight(){
  const kg=$("#kg"),detail=$("#weightDetail"),a=db.active;
  if(!kg||!a)return;
- const id=a.list[a.index],n=kg.valueAsNumber;
+ const id=a.list[a.index],n=weightOf("kg",db.profile.barMass);
  if(detail)detail.textContent=kg.value?weightNote(id,n,db.profile.barMass):"";
  kg.setCustomValidity(kg.value&&!validWeight(id,n)?(loadType(id)==="body"?"กรอก 0 สำหรับน้ำหนักตัว":"กรอกน้ำหนักที่ยกจริง รวมบาร์เมื่อใช้บาร์เบล"):"");
+}
+function loadSettings(){
+ const field=(id,label,max)=>input(id,label,shown(db.profile[id]),.1,shown(max),.01);
+ modal("ตั้งน้ำหนักอุปกรณ์",`${unitPicker()}<form id="loadForm">
+ ${field("barMass",`บาร์เปล่า รวมตัวล็อก (${unitName()})`,100)}
+ ${field("plateStep",`แผ่นเล็กสุดต่อข้าง (${unitName()})`,50)}
+ ${field("dumbStep",`ขั้นน้ำหนักดัมบ์เบลต่อลูก (${unitName()})`,50)}
+ <p>ดูเลขที่อุปกรณ์จริง เว้นว่างถ้าไม่ทราบ ติดแผ่นสองด้านเท่ากันและล็อกให้แน่น</p>
+ <button class="wide primary">บันทึก</button></form>`);
 }
 function editLogged(i) {
  const s=db.active?.sets[i];if(!s)return;
  modal("ตรวจเซ็ต",`<h3>${exercises[s.id][0]}</h3>
- <form id="editSet" data-index="${i}"><div class="fields">${input("fixReps","ครั้ง",s.reps,1,999,1,true)}${input("fixKg","กก.",s.kg,0,500,.01,true)}${input("fixRir","RIR",s.rir,0,10,1,false)}</div>
+ <form id="editSet" data-index="${i}"><div class="fields">${input("fixReps","ครั้ง",s.reps,1,999,1,true)}${weightInput("fixKg",unitName(),s.kg,0,500,.01,true)}${input("fixRir","RIR",s.rir,0,10,1,false)}</div>
  <small>${loadLabel[loadType(s.id)]} · หากไม่ทราบ RIR ให้เว้นว่าง</small>
  ${toggle("fixCheck","คุมท่าได้และไม่เจ็บ",!!s.checked)}
  <button class="wide primary">บันทึกที่แก้ไข</button></form>`)
@@ -1753,7 +1775,7 @@ document.addEventListener("submit", async (e) => {
         db.profile = {
           ...db.profile,
           anchor,
-          kg: number("weight"),
+          kg: weightOf("weight"),
           age: number("age"),
           split: $("#split").checked,
           easy: $("#easy").checked,
@@ -1766,15 +1788,17 @@ document.addEventListener("submit", async (e) => {
       }
       case "editSet":{
         const s=db.active?.sets[Number(e.target.dataset.index)];
-        if(!s||(s.bar?number("fixKg")<s.bar:!validWeight(s.id,number("fixKg"))))return toast("ตรวจน้ำหนักอีกครั้ง");
-        Object.assign(s,{reps:number("fixReps"),kg:number("fixKg"),rir:number("fixRir"),checked:$("#fixCheck").checked});
-        if(s===db.active.sets.at(-1)&&db.active.restEnd!==null)db.active.draft=[String(s.reps),String(s.kg),""];
+        if(!s)return;
+        const kg=weightOf("fixKg",s.bar??db.profile.barMass);
+        if(s.bar?kg<s.bar:!validWeight(s.id,kg))return toast("ตรวจน้ำหนักอีกครั้ง");
+        Object.assign(s,{reps:number("fixReps"),kg,rir:number("fixRir"),checked:$("#fixCheck").checked});
+        if(s===db.active.sets.at(-1)&&db.active.restEnd!==null)db.active.draft=[String(s.reps),String(shown(s.kg)),""];
         await persist();close();render();break;
       }
       case "loadForm":
         for(const key of ["barMass","plateStep","dumbStep"]){
           if(!val(key))delete db.profile[key];
-          else db.profile[key]=number(key);
+          else db.profile[key]=weightOf(key);
         }
         await persist();close();render();break;
       case "bulkForm":{
@@ -1784,7 +1808,7 @@ document.addEventListener("submit", async (e) => {
         await persist();close();render();break;
       }
       case "weighForm":
-        saveWeight(number("weighKg"));
+        saveWeight(weightOf("weighKg"));
         await persist();close();render();toast("บันทึกน้ำหนักวันนี้แล้ว");break;
       case "labelForm":{
         const labelKcal=number("labelKcal"),labelProtein=number("labelProtein");
@@ -1820,7 +1844,7 @@ document.addEventListener("submit", async (e) => {
           effort: number("effort"),
           energy: val("energy"),
           hunger: val("hunger"),
-          kg: number("weight"),
+          kg: weightOf("weight"),
         };
         db.checks = db.checks.filter((y) => y.date !== x.date).concat(x);saveWeight(x.kg);
         if (x.effort >= 8 || x.talk === "hard") db.profile.easy = true;
@@ -1873,7 +1897,7 @@ document.addEventListener("input", (e) => {
     refreshWeight();
     a.formOK=!!$("#formOK")?.checked;
     a.draft = ["reps", "kg", "rir"].map((id) =>
-      /^\d{0,3}(?:\.\d{0,2})?$/.test(val(id)) ? val(id) : "",
+      /^\d{0,4}(?:\.\d{0,2})?$/.test(val(id)) ? val(id) : "",
     );
     persist();
   }
@@ -2212,18 +2236,18 @@ document.addEventListener("click", async (e) => {
       case "kgStep":
       case "useKg":{
         if(!a||!$("#kg"))break;
-        const x=action==="useKg"?n:roundKg((number("kg")||0)+n*increment(a.list[a.index]));
-        $("#kg").value=Math.max(0,Math.min(500,x));
+        const x=action==="useKg"?shown(n):roundKg((number("kg")||0)+n*shown(increment(a.list[a.index])));
+        $("#kg").value=Math.max(0,Math.min(shown(500),x));
         $("#kg").dispatchEvent(new Event("input",{bubbles:true}));
         break;
       }
-      case "loadSettings":
-        modal("ตั้งน้ำหนักอุปกรณ์",`<form id="loadForm">
-        ${input("barMass","บาร์เปล่า รวมตัวล็อก (กก.)",db.profile.barMass,.01,100,.01)}
-        ${input("plateStep","แผ่นเล็กสุดต่อข้าง (กก.)",db.profile.plateStep,.01,50,.01)}
-        ${input("dumbStep","ขั้นน้ำหนักดัมบ์เบลต่อลูก (กก.)",db.profile.dumbStep,.01,50,.01)}
-        <p>ดูเลขที่อุปกรณ์จริง เว้นว่างถ้าไม่ทราบ ติดแผ่นสองด้านเท่ากันและล็อกให้แน่น</p>
-        <button class="wide primary">บันทึก</button></form>`);break;
+      case "loadSettings":loadSettings();break;
+      case "unit":{
+        const back=$("#loadForm")?loadSettings:profile, text=a?.draft[1], typed=!text?null:text===switched?.text?switched.kg:toKg(Number(text));
+        db.profile.unit=arg;useUnit(arg);
+        if(typed!=null)switched={text:a.draft[1]=String(shown(typed)),kg:typed};
+        await persist();render();back();break;
+      }
       case "repUp":updateReps(1);break;
       case "repDown":updateReps(-1);break;
       case "zeroReps":Object.assign(scanning,{motion:null,reps:[],shorts:0,faults:{}});$("#repBars").innerHTML=$("#formReview").innerHTML="";$("#scanTiming").textContent="";stopCamera("พร้อมเริ่มใหม่");updateReps(-999);break;
@@ -2526,6 +2550,7 @@ async function init() {
       return;
     }
     db = data ? await unpack(data) : fresh();
+    if (!data && english && /-US$/i.test(navigator.language)) db.profile.unit = "lb";
     if (!db.voice.muted && db.voice.name !== studio) voiceList();
     today();
     render();
