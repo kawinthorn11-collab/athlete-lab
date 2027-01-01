@@ -38,6 +38,9 @@ with TemporaryDirectory() as root, sync_playwright() as pw:
         p.screenshot(path=shots / f"welcome-{engine.name}-{size[0]}.png")
         # Looking is not choosing: a reload still greets. After "today's workout" it does not.
         p.reload(); expect(p.locator(".welcome")).to_be_visible(); click("plan")
+        # Neither is opening the goal page. The plan is made when it is accepted.
+        expect(p.locator("#goalForm")).to_be_visible(); expect(p.locator("nav")).to_be_hidden(); p.reload(); click("plan")
+        p.locator("#goalForm .primary").click()
         expect(p.locator(".hero")).to_be_visible(); expect(p.locator("nav")).to_be_visible(); expect(p.locator(".tryCard")).to_be_visible()
         p.reload(); expect(p.locator(".hero")).to_be_visible(); expect(p.locator(".welcome")).to_have_count(0)
         click("try"); expect(p.locator("dialog .doctorNote")).to_be_visible()
@@ -59,5 +62,5 @@ with TemporaryDirectory() as root, sync_playwright() as pw:
         b.close(); print("PASS", engine.name, size, flush=True)
     # A device that already holds a log goes straight to it, even if it never saw the welcome page.
     b = pw.webkit.launch(); p = b.new_page(locale="th-TH"); p.goto(base); p.locator('[data-do="plan"]').click()
-    p.locator('[data-do="place:home"]').click(); p.wait_for_timeout(400); p.evaluate("localStorage.removeItem('athlete-lab-welcome')"); p.reload()
+    p.locator("#goalForm .primary").click(); expect(p.locator(".hero")).to_be_visible(); p.wait_for_timeout(400); p.evaluate("localStorage.removeItem('athlete-lab-welcome')"); p.reload()
     expect(p.locator(".hero")).to_be_visible(); expect(p.locator(".welcome")).to_have_count(0); b.close(); print("PASS old log")

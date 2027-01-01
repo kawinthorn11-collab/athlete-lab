@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { exercises, series, dose } from "./training.js";
+import { exercises, series, dose, goals } from "./training.js";
 import { food } from "./food.js";
 const obj = z.strictObject,
   num = (lo, hi) => z.number().min(lo).max(hi),
@@ -147,6 +147,8 @@ const schema = obj({
     age: int(1, 120).nullable(),
     kg: num(20, 400).nullable(),
     onboard: z.boolean(),
+    goal: z.enum(Object.keys(goals)).optional(),
+    first: int(0, 6).optional(),
     barMass:num(.01,100).optional(),
     plateStep:num(.01,50).optional(),
     dumbStep:num(.01,50).optional(),

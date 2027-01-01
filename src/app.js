@@ -23,6 +23,8 @@ import {
   dose,
   days,
   titles,
+  goals,
+  playsBall,
   series,
   phases,
   exercises,
@@ -149,7 +151,7 @@ let db,
   previewHR = null,
   healthSpan = 7,
   previewHealth = null,
-  newcomer = false, // Nothing saved on this device and the welcome page not passed yet.
+  newcomer = false, // "welcome", then "goal": nothing is saved on this device yet.
   backup = null;
 const current = () =>
   Math.min(
@@ -157,7 +159,8 @@ const current = () =>
     Math.max(1, Math.floor(offset(db.profile.anchor, dayKey()) / 7) + 1),
   );
 const weekDate = (i = 0, n = w) => shift(db.profile.anchor, (n - 1) * 7 + i);
-const currentKind = () => week(w, db.profile.split)[d];
+const weekPlan = (n = w, p = db.profile) => week(n, p.split, p);
+const currentKind = () => weekPlan()[d];
 function today() {
   w = current();
   d = Math.max(0, Math.min(6, offset(weekDate(), dayKey())));
@@ -236,7 +239,7 @@ function render() {
   if (!db) return;
   useUnit(db.profile.unit);
   const running = db.active || db.timer;
-  document.body.classList.toggle("newcomer", newcomer);
+  document.body.classList.toggle("newcomer", !!newcomer);
   $("#tools").innerHTML =
     `<span class="connection" role="status">${ready ? icon("circle-check") + " ออฟไลน์ได้" : navigator.onLine ? "ออนไลน์" : "ออฟไลน์"}</span>${btn("lang", english ? "TH" : "EN", "square lang", 'aria-label="EN ใช้ภาษาอังกฤษ"')}${ico("voice", db.voice.muted ? "volume-x" : "volume-2", "เสียงโค้ช")}${ico("profile", "user-round", "โปรไฟล์และข้อมูล", "profile")}`;
   $("nav").innerHTML =
@@ -248,12 +251,12 @@ function render() {
           icon("timer") + ' กลับไปฝึก <span id="elapsed"></span>',
           "return",
         )
-      : "") + (newcomer ? welcome : [home, program, library, nutrition, stats][page])();
+      : "") + (newcomer ? { welcome, goal: goalPage }[newcomer] : [home, program, library, nutrition, stats][page])();
   refreshWeight();
   tick();
 }
 function dayStrip() {
-  const plan = week(w, db.profile.split);
+  const plan = weekPlan();
   return `<div class="calendar"><div class="row between weektop">${btn("nav:1", `Week ${pad(w)} <span>/ 12</span> ${icon("chevron-down")}`, "weeklink")}<div class="row">${ico("week:-1", "chevron-left", "สัปดาห์ก่อนหน้า")}${btn("today", short(weekDate()) + " – " + short(weekDate(6)), "dates", `aria-label="${short(weekDate())} – ${short(weekDate(6))} กลับสัปดาห์ปัจจุบัน"`)}${ico("week:1", "chevron-right", "สัปดาห์ถัดไป")}</div></div>
  <div class="days">${plan
    .map((k, i) => {
@@ -305,14 +308,56 @@ function homeKit() {
 }
 function welcome() {
   return `<section class="welcome"><img src="./welcome.webp" alt="" fetchpriority="high"><small>ภาพตัวอย่าง</small><div class="tally" aria-hidden="true"><b>3</b>จาก 5 ครั้ง</div>
- <div class="pitch"><h1>คุณฝึก<br>กล้องนับให้</h1><p>วางเครื่องให้เห็นทั้งตัว แล้วเริ่มได้เลย<br>ไม่ต้องสมัคร ภาพไม่ออกจากเครื่องคุณ</p>${btn("try", icon("scan-line") + " ลองสควอต 5 ครั้ง", "primary")}${btn("plan", "ดูแผนฝึกวันนี้", "flat")}</div></section>`;
+ <div class="pitch"><h1>คุณฝึก<br>กล้องนับให้</h1><p>วางเครื่องให้เห็นทั้งตัว แล้วเริ่มได้เลย<br>ไม่ต้องสมัคร ภาพไม่ออกจากเครื่องคุณ</p>${btn("try", icon("scan-line") + " ลองสควอต 5 ครั้ง", "primary")}${btn("plan", "จัดแผนฝึกให้ฉัน", "flat")}</div></section>`;
 }
 function leaveWelcome() {
   if (!newcomer) return;
-  newcomer = false;
-  greet();
+  newcomer = "goal";
   nav(0);
 }
+const places = { bare: ["บ้าน", "ไม่มีอุปกรณ์"], db: ["บ้าน", "มีดัมบ์เบล"], gym: ["ฟิตเนส", "อุปกรณ์ครบ"] };
+const placeOf = (p) => (p.place === "gym" ? "gym" : p.gear.length ? "db" : "bare");
+// The plan starts today unless something has been trained already.
+function withGoal(goal, where) {
+  const p = { ...db.profile, goal, onboard: true },
+    key = dayKey();
+  if (goal !== db.profile.goal) p.bulk = goal === "muscle";
+  if (newcomer || where !== placeOf(db.profile)) {
+    p.place = where === "gym" ? "gym" : "home";
+    if (where !== "gym") p.gear = where === "db" ? ["db"] : [];
+  }
+  if (!db.log.length && !db.cardio.length && !db.active && !db.timer) {
+    p.first = (new Date(key + "T12:00").getDay() + 6) % 7;
+    p.anchor = shift(key, -p.first);
+  }
+  return p;
+}
+function goalPreview(p) {
+  const key = dayKey(),
+    all = Array.from({ length: 7 }, (_, i) => {
+      const n = Math.max(0, offset(p.anchor, key) + i);
+      return weekPlan(Math.min(12, Math.floor(n / 7) + 1), p)[n % 7];
+    }),
+    type = (k) => (series[k] ? 0 : k === "R" ? 2 : 1),
+    many = (n) => all.filter((k) => type(k) === n).length,
+    other = playsBall(p.goal) ? "เดินและบาส" : "เดิน";
+  return `<b>${newcomer ? "7 วันแรกของคุณ" : "7 วันจากนี้"}</b><ol>${all.map((k, i) => `<li class="${["lift", "walk", "off"][type(k)]}"><i></i><span>${i ? ["จ.", "อ.", "พ.", "พฤ.", "ศ.", "ส.", "อา."][(new Date(shift(key, i) + "T12:00").getDay() + 6) % 7] : "วันนี้"}</span><span class="sr-only">${titles[k]}</span></li>`).join("")}</ol><small>เวท ${many(0)} วัน · ${other} ${many(1)} วัน · พัก ${many(2)} วัน</small>`;
+}
+function goalForm() {
+  const p = db.profile,
+    goal = p.goal || (newcomer ? "strong" : "ball"),
+    where = newcomer ? "bare" : placeOf(p),
+    pick = (name, value, on, html) => `<label><input type="radio" name="${name}" value="${value}" ${on ? "checked" : ""}>${html}</label>`;
+  return `<form id="goalForm"><fieldset class="goals"><legend>${newcomer ? "เป้าหมาย" : "อยากฝึกเพื่ออะไร"}</legend>${Object.entries(goals)
+    .map(([k, [name, note, pic]]) => pick("goal", k, k === goal, `${shot(pic)}<span><strong>${name}</strong><small>${note}</small></span>`))
+    .join("")}</fieldset>
+ <div><fieldset class="spots"><legend>ฝึกที่ไหน</legend>${Object.entries(places)
+   .map(([k, [name, note]]) => pick("spot", k, k === where, `<span><strong>${name}</strong><small>${note}</small></span>`))
+   .join("")}</fieldset>
+ <div id="goalWeek" aria-live="polite">${goalPreview(withGoal(goal, where))}</div>
+ <button class="primary wide">${newcomer ? "เริ่มแผนนี้วันนี้" : "ใช้แผนนี้"}</button></div></form>`;
+}
+const goalPage = () => `<section class="setup">${headline("อยากฝึกเพื่ออะไร", "เลือกแล้วเราจัดแผนให้ เปลี่ยนทีหลังได้")}${goalForm()}</section>`;
 const tryCard = () =>
   `<button type="button" data-do="try" class="tryCard"><img src="./welcome.webp" alt=""><span><strong>ให้กล้องนับแทนคุณ</strong><small>ลองสควอต 5 ครั้ง<br>ภาพไม่ออกจากเครื่อง</small><em>${icon("scan-line")} ลองกล้อง</em></span></button>`;
 function home() {
@@ -345,7 +390,7 @@ function home() {
       offset(weekDate(), dateAt(x.end)) >= 0 &&
       offset(weekDate(), dateAt(x.end)) < 7,
   ).length;
-  const target = week(w, db.profile.split).filter((x) => series[x]).length;
+  const target = weekPlan().filter((x) => series[x]).length;
   return (
     dayStrip() +
     locationSelector() +
@@ -359,7 +404,7 @@ function home() {
  ${sensorBar()}
  ${backupCard()}
  <div class="progressLine"><div class="row between"><span>เฟส 0${phase + 1} &nbsp; / &nbsp; ${phases[phase][1]}</span>${btn("nav:1", "ดูแผน " + icon("arrow-up-right"), "link")}</div><div class="ticks" aria-hidden="true">${Array.from({ length: 12 }, (_, i) => `<i class="${i < w ? "lit" : ""}"></i>`).join("")}</div><small>สัปดาห์ที่ ${w} จาก 12 &nbsp; · &nbsp; ฝึกเวทแล้ว ${n} / ${target} ครั้ง</small></div>
- ${!db.profile.onboard ? btn("profile", icon("sliders-horizontal") + " ตั้งค่าสัปดาห์แรกและระดับการฝึก " + icon("chevron-right"), "flat wide") : ""}
+ ${!db.profile.onboard ? btn("goal", icon("sliders-horizontal") + " เลือกเป้าหมาย แล้วจัดแผนให้ตรงกับคุณ " + icon("chevron-right"), "flat wide") : ""}
  </div>
  ${tryCard()}
  <section class="lineup">${section(list ? "รายการฝึก" : isRest ? "วันพัก" : "ฝึกความอึด", list ? btn("easy", db.profile.easy ? "โหมดเบา" : "ปรับความหนัก", "link") : "")}
@@ -388,8 +433,8 @@ function program() {
  ${section("เลือกสัปดาห์", btn("profile", "ตั้งค่า " + icon("settings-2"), "link"))}
  ${phases
    .map(
-     ([name, th, description], p) =>
-       `<div class="phase"><h3>0${p + 1} / ${name} · ${th}</h3><p>${description}</p><div class="grid4">${Array.from(
+     ([name, th, ball, walk], p) =>
+       `<div class="phase"><h3>0${p + 1} / ${name} · ${th}</h3><p>${playsBall(db.profile.goal) ? ball : walk}</p><div class="grid4">${Array.from(
          { length: 4 },
          (_, i) => {
            const n = p * 4 + i + 1;
@@ -406,7 +451,7 @@ function program() {
  <p>สัปดาห์ 4, 8 และ 12 ลดเซ็ตให้ฟื้นตัว ถ้าฟอร์มหลุดให้ลดน้ำหนักหรือเลือกโหมดเบา ไม่ต้องไล่เพิ่มทุกครั้ง</p></section>
  <section>${section("Week " + pad(w), btn("split", split && w > 4 ? "Upper / Lower" : "Full Body A/B", "link"))}
  <p>${split && w > 4 ? "แบ่งบนและล่าง 4 วัน" : "สลับ A/B 3 วัน"} · เลือกวันเพื่อดูรายละเอียด</p>
- ${week(w, split)
+ ${weekPlan()
    .map((k, i) =>
      btn(
        "planDay:" + i,
@@ -1494,7 +1539,7 @@ function profile() {
   const p = db.profile;
   modal(
     "ตั้งค่าการฝึก",
-    `${unitPicker()}<form id="profileForm"><p>กรอกในเครื่องเท่านั้น ข้ามอายุและน้ำหนักได้ ปรับตามความพร้อมจริง</p>
+    `${unitPicker()}${btn("goal", `เป้าหมาย · ${p.goal ? goals[p.goal][0] : "ยังไม่ได้เลือก"} ` + icon("chevron-right"), "wide")}<form id="profileForm"><p>กรอกในเครื่องเท่านั้น ข้ามอายุและน้ำหนักได้ ปรับตามความพร้อมจริง</p>
  <label>วันจันทร์ที่เริ่มสัปดาห์แรก<input type="date" id="anchor" min="2000-01-03" max="2199-01-01" required value="${p.anchor}"></label>
  <div class="row">${input("age", "อายุ (ปี)", p.age, 1, 120, 1)}${weightInput("weight", `น้ำหนักเริ่มต้น (${unitName()})`, p.kg, 20, 400)}</div>
  ${toggle("split", "พร้อมฝึก 4 วันตั้งแต่สัปดาห์ 5", p.split)}
@@ -1636,7 +1681,7 @@ function scan(requested="air",trial=false) {
  if(linked)syncScanLoad();
 }
 function trialDone(){
- modal("ลองกล้องแล้ว",`<div class="trialDone"><b>5</b><h3>กล้องนับครบ 5 ครั้ง</h3><p>ตรงกับที่คุณทำไหม ถ้าไม่ตรง ลองเพิ่มแสง หรือขยับให้เห็นตั้งแต่ไหล่ถึงเท้า</p><p>ตอนฝึกตามแผน กล้องนับแบบนี้ได้ ${Object.keys(tracks).length} ท่า</p>${btn("close","ไปดูแผนฝึกวันนี้","primary wide")}${btn("try","ลองอีกครั้ง","wide")}</div>`);
+ modal("ลองกล้องแล้ว",`<div class="trialDone"><b>5</b><h3>กล้องนับครบ 5 ครั้ง</h3><p>ตรงกับที่คุณทำไหม ถ้าไม่ตรง ลองเพิ่มแสง หรือขยับให้เห็นตั้งแต่ไหล่ถึงเท้า</p><p>ตอนฝึกตามแผน กล้องนับแบบนี้ได้ ${Object.keys(tracks).length} ท่า</p>${btn("close",newcomer?"จัดแผนฝึกให้ฉัน":"ไปดูแผนฝึกวันนี้","primary wide")}${btn("try","ลองอีกครั้ง","wide")}</div>`);
  coach("counted",true);
 }
 function syncScanLoad(){
@@ -1839,10 +1884,24 @@ document.addEventListener("submit", async (e) => {
       case "backupPass":
         previewBackup(await unpack(backup, val("pass")));
         break;
+      case "goalForm": {
+        const pick = new FormData(e.target),
+          fromStart = newcomer;
+        db.profile = withGoal(pick.get("goal"), pick.get("spot"));
+        newcomer = false;
+        greet();
+        keepData();
+        await persist();
+        today();
+        nav(0);
+        toast(fromStart ? "จัดแผนให้แล้ว เริ่มวันนี้ได้เลย" : "ปรับแผนตามเป้าหมายแล้ว");
+        break;
+      }
       case "profileForm": {
         const anchor = val("anchor");
         if (new Date(anchor + "T12:00").getDay() !== 1)
           return toast("เลือกวันจันทร์เป็นวันเริ่มต้น");
+        if (anchor !== db.profile.anchor) delete db.profile.first;
         db.profile = {
           ...db.profile,
           anchor,
@@ -1942,6 +2001,8 @@ document.addEventListener("submit", async (e) => {
   }
 });
 document.addEventListener("input", (e) => {
+ const goal=e.target.closest("#goalForm");
+ if(goal){const pick=new FormData(goal);$("#goalWeek").innerHTML=goalPreview(withGoal(pick.get("goal"),pick.get("spot")));return;}
  if(e.target.closest("#bulkForm")){displayBulk();return;}
  if(e.target.closest("#portionForm")){displayEstimate();return;}
  if(e.target.id==="scanKg"){syncScanLoad();return;}
@@ -2375,6 +2436,9 @@ document.addEventListener("click", async (e) => {
       case "plan":
         leaveWelcome();
         break;
+      case "goal":
+        modal("เป้าหมายการฝึก", goalForm());
+        break;
       case "try":
         leaveWelcome();
         scan("air", true);
@@ -2669,7 +2733,7 @@ async function init() {
       return;
     }
     db = data ? await unpack(data) : fresh();
-    newcomer = !data && !greeted();
+    newcomer = !data && !greeted() && "welcome";
     if (!data && english && /-US$/i.test(navigator.language)) db.profile.unit = "lb";
     if (!db.voice.muted && db.voice.name !== studio) voiceList();
     if (!db.voice.muted) void loadCoach();

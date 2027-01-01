@@ -5,16 +5,19 @@ export const phases = [
     "Foundation",
     "สร้างพื้นฐาน",
     "เริ่มเบา ฝึกเต็มตัววันเว้นวัน เน้นแนวข้อและหายใจสม่ำเสมอ เดินสบาย 10–15 นาที เลี้ยงบอลอยู่กับที่ได้",
+    "เริ่มเบา ฝึกเต็มตัวเว้นวัน เน้นแนวข้อและหายใจสม่ำเสมอ วันเดินใช้เวลา 10–15 นาที",
   ],
   [
     "Build",
     "เพิ่มแรง",
     "เมื่อทำครบโดยไม่เสียฟอร์มและฟื้นตัวดี ค่อยเพิ่มครั้งก่อนเพิ่มน้ำหนักทีละน้อย เดิน 15–20 นาที สลับเลี้ยงบอลช้า ๆ 1 นาที เดิน 2 นาที",
+    "เมื่อทำครบโดยไม่เสียฟอร์มและฟื้นตัวดี ค่อยเพิ่มครั้งก่อนเพิ่มน้ำหนักทีละน้อย วันเดินใช้เวลา 15–20 นาที",
   ],
   [
     "Performance",
-    "ต่อยอดสู่สนาม",
+    "ต่อยอด",
     "รักษาแรงและคุณภาพท่า ฝึกเลี้ยงบอลเปลี่ยนทิศช้า ๆ หรือชู้ต 2 นาที เดิน 2 นาที รวม 16–24 นาที ไม่มีการสปรินต์เต็มแรง",
+    "รักษาแรงและคุณภาพท่า วันเดินใช้เวลา 16–24 นาที ในระดับที่ยังพูดเป็นประโยคได้",
   ],
 ];
 export const days = ["จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์", "อาทิตย์"];
@@ -37,10 +40,21 @@ export const series = {
 export function stage(w) {
   return Math.floor((w - 1) / 4);
 }
-export function week(w, split) {
-  const mix = w % 2 ? ["A", "B"] : ["B", "A"];
-  if (split && w > 4) return ["U", "L", "W", "U", "L", w % 4 ? "C" : "W", "R"];
-  return [mix[0], "W", mix[1], "R", mix[0], w % 4 ? "C" : "W", "R"];
+export const goals = {
+  strong: ["แข็งแรงขึ้น", "เหมาะกับคนเพิ่งเริ่ม", "squat"],
+  muscle: ["เพิ่มกล้าม", "ฝึกเวท พร้อมเมนูเพิ่มมวล", "press"],
+  lean: ["คุมน้ำหนัก", "ฝึกเวท และเดินบ่อยขึ้น", "walk"],
+  ball: ["เล่นบาสดีขึ้น", "ฝึกเวท และซ้อมเลี้ยงบอล", "basketball"],
+};
+// Plans made before goals existed have none, and keep their basketball day.
+export const playsBall = (goal) => !goal || goal === "ball";
+export function week(w, split, { goal, first = 0 } = {}) {
+  // A plan that began on another day than Monday runs its seven days from there.
+  if (first) return [...(w > 1 ? week(w - 1, split, { goal }).slice(-first) : Array(first).fill("R")), ...week(w, split, { goal }).slice(0, 7 - first)];
+  const mix = w % 2 ? ["A", "B"] : ["B", "A"],
+    last = playsBall(goal) && w % 4 ? "C" : "W";
+  if (split && w > 4) return ["U", "L", "W", "U", "L", last, "R"];
+  return [mix[0], "W", mix[1], goal === "lean" ? "W" : "R", mix[0], last, "R"];
 }
 export function dose(w, easy) {
   const deload = w % 4 === 0;

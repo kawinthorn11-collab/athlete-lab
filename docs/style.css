@@ -1687,3 +1687,45 @@ body:has(.legal){height:auto;overflow:auto;display:block}
  .tally{top:auto;bottom:58px;left:46%;font-size:20px}
  .tally b{font-size:clamp(170px,17vw,250px)}
 }
+
+/* Goal first: four pictures to choose from and the week that follows. */
+.setup{padding:0 var(--pad) calc(12px + var(--safe))}
+.setup .pagehead{padding:18px 0 14px}
+.setup h1{font:800 clamp(30px,8.4vw,48px)/1.25 Lab,sans-serif;text-transform:none;letter-spacing:-.01em}
+#goalForm{display:grid;gap:18px}
+#goalForm>div{display:grid;gap:16px;align-content:start}
+#goalForm fieldset{border:0;margin:0;padding:0;min-width:0;display:grid;gap:8px}
+#goalForm legend{font-weight:750;padding:0 0 8px}
+.setup .goals legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#goalForm label{position:relative;display:flex;flex-direction:row;align-items:center;gap:14px;margin:0;min-height:68px;border-radius:14px;background:var(--panel);overflow:hidden;cursor:pointer;color:var(--ink);font-weight:400}
+#goalForm input{position:absolute;opacity:0;width:100%;height:100%;inset:0;margin:0;cursor:pointer}
+#goalForm label:has(:checked)::after{content:"";position:absolute;inset:0;border:2px solid var(--lime);border-radius:inherit;pointer-events:none}
+#goalForm label:has(:focus-visible){outline:3px solid var(--ink);outline-offset:2px}
+#goalForm label>span{display:grid;gap:1px;position:relative;pointer-events:none}
+#goalForm label strong{font-size:18px;line-height:1.35}
+#goalForm label small{font-size:14px;color:var(--sub);line-height:1.4}
+#goalForm label:has(:checked) strong{color:var(--lime)}
+#goalForm .shot{width:92px;align-self:stretch;flex:none;min-height:0;height:auto;border-radius:0}
+#goalForm .spots{grid-template-columns:repeat(3,1fr)}
+#goalForm .spots legend{grid-column:1/-1}
+#goalForm .spots label{padding:9px 10px;min-height:62px;justify-content:center;text-align:center}
+#goalForm .spots strong{font-size:16px}
+#goalForm .spots small{font-size:13px}
+#goalWeek ol{list-style:none;margin:6px 0 8px;padding:0;display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+#goalWeek li{display:grid;grid-template-rows:38px auto;align-items:end;gap:6px;font-size:12px;color:var(--sub);text-align:center;min-width:0}
+#goalWeek li i{display:block;border-radius:5px;height:4px;background:#454b46}
+#goalWeek .lift i{height:38px;background:var(--lime)}
+#goalWeek .walk i{height:17px;background:var(--ink)}
+#goalWeek li:first-child{color:var(--ink);font-weight:750}
+#goalWeek small{color:var(--sub)}
+#goalForm .primary{min-height:58px;font-size:18px}
+@media(min-width:880px){
+ .setup{padding:0 max(var(--pad),calc(50vw - 588px)) 20px}
+ .setup .pagehead{padding:34px 0 26px}
+ .setup #goalForm{grid-template-columns:1.15fr 1fr;gap:44px}
+ .setup .goals{grid-template-columns:1fr 1fr;gap:14px}
+ .setup .goals .shot{width:112px}
+ .setup .spots label{min-height:76px}
+ .setup #goalWeek li{grid-template-rows:64px auto;font-size:14px}
+ .setup #goalWeek .lift i{height:64px}.setup #goalWeek .walk i{height:28px}
+}

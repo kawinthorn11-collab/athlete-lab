@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { titles, exercises, series, dose, week } from "../src/training.js";
+import { titles, exercises, series, dose, week, goals } from "../src/training.js";
 import { food, menus, totals } from "../src/food.js";
 import { draw, drawn } from "../src/figures.js";
 import { readFileSync } from "node:fs";
@@ -230,4 +230,32 @@ test("backups cannot insert mismatched lifts or duplicate measurements", () => {
   };
   d.pulse.push(sample, sample);
   assert.throws(() => validate(d));
+});
+test("each goal keeps three strength days, and only basketball brings the ball", () => {
+  for (const goal of [undefined, ...Object.keys(goals)])
+    for (let n = 1; n <= 12; n++) {
+      const plan = week(n, false, { goal });
+      assert.equal(plan.filter((k) => series[k]).length, 3);
+      assert.equal(plan.includes("C"), (!goal || goal === "ball") && n % 4 > 0);
+      assert.equal(plan.filter((k) => k === "W").length + plan.filter((k) => k === "C").length, goal === "lean" ? 3 : 2);
+      if (!goal) assert.deepEqual(plan, week(n, false));
+    }
+});
+test("a plan can start on any day, and then runs exactly as it does from a Monday", () => {
+  const run = (first, split) => Array.from({ length: 12 }, (_, i) => week(i + 1, split, { goal: "lean", first })).flat();
+  for (const split of [true, false])
+    for (let first = 0; first < 7; first++) {
+      const days = run(first, split);
+      assert.equal(days.length, 84);
+      assert.ok(days.slice(0, first).every((k) => k === "R"));
+      assert.ok(series[days[first]], "the first day is a workout");
+      assert.deepEqual(days.slice(first), run(0, split).slice(0, 84 - first));
+    }
+});
+test("a saved goal is checked and an old log without one still opens", () => {
+  const old = fresh();
+  assert.doesNotThrow(() => validate(old));
+  assert.doesNotThrow(() => validate({ ...old, profile: { ...old.profile, goal: "lean", first: 5 } }));
+  assert.throws(() => validate({ ...old, profile: { ...old.profile, goal: "fly" } }));
+  assert.throws(() => validate({ ...old, profile: { ...old.profile, first: 7 } }));
 });
