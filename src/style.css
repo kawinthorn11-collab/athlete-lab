@@ -247,10 +247,6 @@ header .wrap {
   margin-right: 3px;
   color: var(--lime);
 }
-.brand i {
-  color: var(--lime);
-  font: inherit;
-}
 #tools {
   gap: 4px;
 }
@@ -1647,3 +1643,47 @@ body:has(.legal){height:auto;overflow:auto;display:block}
 .backupCard p,.doctorNote p{margin:6px 0 10px;font-size:14px;color:var(--sub)}
 .doctorNote a{display:inline-block;padding:10px 0;color:var(--lime);font-size:14px}
 #deviceNote{width:100%;border-radius:10px;margin-top:6px;padding:10px;border:1px solid var(--line);background:transparent;color:var(--sub);font:13px/1.5 ui-monospace,monospace;resize:vertical}
+
+/* First visit: the camera is the first thing a stranger sees. */
+.newcomer nav,.newcomer #tools>:not(.lang){display:none}
+.newcomer header{border-color:transparent;position:relative;z-index:1}
+.newcomer main{width:100%}
+.welcome{position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:flex-end;min-height:calc(100dvh - 69px - env(safe-area-inset-top));padding:0 var(--pad) calc(10px + var(--safe))}
+.welcome img{position:absolute;z-index:-1;inset:-69px 0 auto;width:100%;height:calc(100% - 205px);object-fit:cover;object-position:81% 50%;mask:linear-gradient(#000 76%,#0000)}
+.welcome>small{position:absolute;top:6px;left:var(--pad);font-size:13px;color:#d5d9d2}
+.tally{position:absolute;top:26px;left:var(--pad);font-weight:650;font-size:16px}
+.tally b{display:block;font:italic 400 clamp(104px,31vw,150px)/1.05 Anton,sans-serif;margin-left:-4px}
+.welcome h1{font:800 clamp(36px,10.4vw,46px)/1.22 Lab,sans-serif;text-transform:none;letter-spacing:-.01em}
+.welcome p{margin:8px 0 18px;color:#d5d9d2}
+.welcome .primary{width:100%;min-height:60px;font-size:19px;gap:12px}
+.welcome .flat{width:100%;margin-top:6px;font-weight:650;text-decoration:underline;text-underline-offset:5px;text-decoration-color:#7d847e}
+.tryCard{display:flex;justify-content:flex-start;gap:16px;padding:0 16px 0 0;background:var(--panel);border-radius:18px;overflow:hidden;text-align:left;font-weight:400;min-height:132px}
+.tryCard img{width:112px;align-self:stretch;height:auto;object-fit:cover;object-position:80% 50%;flex:none}
+.tryCard span{display:grid;gap:3px;padding:12px 0}
+.tryCard strong{font-size:18px;line-height:1.35}
+.tryCard small{font-size:14px;color:var(--sub)}
+.tryCard em{font-style:normal;font-weight:750;color:var(--lime);display:flex;align-items:center;gap:8px}
+.trialDone{text-align:center}
+.trialDone b{display:block;font:italic 400 150px/1.15 Anton,sans-serif;color:var(--lime)}
+.trialDone p{color:var(--sub);margin:8px 0}
+@media(max-width:879px){
+ .dashboard:has(.tryCard){display:flex;flex-direction:column;gap:0}
+ .dashboard:has(.tryCard) .feature{display:contents}
+ .dashboard .hero{order:-2}
+ .dashboard .tryCard{order:-1;margin:14px 0 4px}
+ .dashboard:has(.tryCard) .lineup{margin-top:24px}
+}
+@media(min-width:880px){
+ .dashboard:has(.tryCard){grid-template-rows:auto 1fr;row-gap:22px}
+ .dashboard .feature{grid-row:1/3}
+ .welcome{justify-content:center;min-height:calc(100dvh - 83px);padding:0 max(var(--pad),calc(50vw - 588px)) 83px}
+ .welcome img{inset:-83px 0 0;height:calc(100% + 83px);object-position:70% 50%;mask:none}
+ .welcome h1{font-size:clamp(50px,5.2vw,68px);line-height:1.18}
+ .welcome p{font-size:20px;margin:18px 0 32px}
+ .welcome .primary,.welcome .flat{width:auto}
+ .welcome .primary{min-height:66px;padding:0 32px;font-size:21px}
+ .welcome .flat{margin:0 0 0 22px;font-size:18px}
+ .welcome>small{top:auto;bottom:30px;left:46%}
+ .tally{top:auto;bottom:58px;left:46%;font-size:20px}
+ .tally b{font-size:clamp(170px,17vw,250px)}
+}

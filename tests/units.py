@@ -1,6 +1,7 @@
 """Pounds and kilograms: the default, the fields, a switch in the middle of a set, and the log staying in kilograms."""
 import sys
 from pathlib import Path
+from helpers import known
 from playwright.sync_api import expect, sync_playwright
 
 base = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:5127/athlete-lab/"
@@ -13,7 +14,7 @@ with sync_playwright() as p:
     for engine, width, height in (("webkit", 390, 844), ("chromium", 1280, 800)):
         b = getattr(p, engine).launch()
         for locale, page, unit in (("en-GB", "en.html", "kg"), ("th-TH", "", "กก.")):
-            g = b.new_page(locale=locale); g.goto(base + page); g.locator('[data-do="profile"]').first.click()
+            g = b.new_page(locale=locale); known(g); g.goto(base + page); g.locator('[data-do="profile"]').first.click()
             assert f"({unit})" in g.inner_text("#profileForm"), (locale, unit); g.close()
         g = b.new_page(locale="en-US", viewport=dict(width=width, height=height), reduced_motion="reduce")
         g.set_default_timeout(8000); errors = []; g.on("pageerror", lambda e: errors.append(str(e)))
@@ -23,7 +24,7 @@ with sync_playwright() as p:
         def submit(form): g.locator(f"#{form} button.primary").click(); g.wait_for_timeout(200)
         def log(): g.wait_for_timeout(300); return g.evaluate(read)
         def near(a, b): assert abs(a - b) < 1e-6, (engine, a, b)
-        g.goto(base + "en.html"); do("profile")
+        known(g); g.goto(base + "en.html"); do("profile")
         assert "Starting weight (lb)" in g.inner_text("#profileForm")
         g.screenshot(path=runs / f"lb-{engine}-profile.png")
         g.fill("#weight", "180"); submit("profileForm"); near(log()["profile"]["kg"], 81.6466266)

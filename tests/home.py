@@ -2,6 +2,7 @@
 
 from playwright.sync_api import sync_playwright, expect
 from os import getenv
+from helpers import known
 from pathlib import Path
 import json
 
@@ -28,7 +29,7 @@ with sync_playwright() as pw:
                 else None
             ),
         )
-        p.goto(base, wait_until="networkidle", timeout=90000)
+        known(p); p.goto(base, wait_until="networkidle", timeout=90000)
 
         def click(act):
             p.locator('[data-do="' + act + '"]').first.click()

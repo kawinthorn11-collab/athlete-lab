@@ -2,6 +2,7 @@
 
 from playwright.sync_api import sync_playwright, expect
 from os import getenv
+from helpers import known
 
 base = getenv("LAB_URL", "http://127.0.0.1:5127/athlete-lab/")
 assert base in {
@@ -22,7 +23,7 @@ with sync_playwright() as pw:
         def start():
             p = c.new_page()
             p.on("pageerror", lambda e: errors.append(str(e)))
-            p.goto(base, wait_until="networkidle", timeout=90000)
+            known(p); p.goto(base, wait_until="networkidle", timeout=90000)
             expect(p.locator(".connection")).to_contain_text("ออฟไลน์ได้", timeout=90000)
             return p
 

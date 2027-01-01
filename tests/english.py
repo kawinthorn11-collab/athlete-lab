@@ -1,6 +1,7 @@
 """The English page: first visit, every screen without Thai, shared data, switching back and offline use."""
 import re, sys
 from pathlib import Path
+from helpers import known
 from playwright.sync_api import sync_playwright
 
 base = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:5127/athlete-lab/"
@@ -28,7 +29,7 @@ with sync_playwright() as p:
             g.locator(f'{inside}[data-do="{action}"]:visible').first.click()
         def shut():
             if g.locator("dialog[open]").count(): g.keyboard.press("Escape")
-        g.goto(base); g.wait_for_url("**/en.html"); g.wait_for_selector("nav button")
+        known(g); g.goto(base); g.wait_for_url("**/en.html"); g.wait_for_selector("nav button")
         assert g.evaluate("document.documentElement.lang") == "en"
         for n, name in enumerate(("home", "program", "moves", "food", "stats")):
             do(f"nav:{n}"); clean(name)
@@ -71,16 +72,16 @@ with sync_playwright() as p:
         assert g.evaluate("document.documentElement.lang") == "th" and thai.search(g.inner_text("nav"))
         g.reload(); g.wait_for_selector("nav button"); assert not g.url.endswith("en.html")
         do("lang"); g.wait_for_url("**/en.html"); g.wait_for_selector("nav button")
-        g.goto(base); g.wait_for_url("**/en.html")
+        known(g); g.goto(base); g.wait_for_url("**/en.html")
         if engine == "chromium":
             g.evaluate("navigator.serviceWorker.ready"); g.reload(); g.wait_for_selector("nav button")
             c.set_offline(True)
             for path in ("en.html", "en"):
-                g.goto(base + path); g.wait_for_selector("nav button"); clean("offline", False)
+                known(g); g.goto(base + path); g.wait_for_selector("nav button"); clean("offline", False)
             c.set_offline(False)
         assert not errors, errors
         b.close()
         # A Thai reader stays on the Thai page.
-        b = getattr(p, engine).launch(); g = b.new_page(locale="th-TH"); g.goto(base); g.wait_for_selector("nav button")
+        b = getattr(p, engine).launch(); g = b.new_page(locale="th-TH"); known(g); g.goto(base); g.wait_for_selector("nav button")
         assert g.evaluate("document.documentElement.lang") == "th"
         b.close(); print("PASS", engine, flush=True)

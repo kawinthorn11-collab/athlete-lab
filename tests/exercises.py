@@ -2,6 +2,7 @@
 
 from playwright.sync_api import sync_playwright, expect
 from os import getenv
+from helpers import known
 from pathlib import Path
 from json import loads
 
@@ -24,7 +25,7 @@ with sync_playwright() as pw:
     )
     errors = []
     p.on("pageerror", lambda e: errors.append(str(e)))
-    p.goto(base, wait_until="networkidle", timeout=90000)
+    known(p); p.goto(base, wait_until="networkidle", timeout=90000)
     expect(p.locator(".connection")).to_contain_text("ออฟไลน์ได้", timeout=90000)
 
     def click(key):
@@ -73,7 +74,7 @@ with sync_playwright() as pw:
     assert not errors, errors
     # A contact sheet of both ends of every move, for review by eye.
     sheet = b.new_page(locale="th-TH", viewport={"width": 1500, "height": 1200}, device_scale_factor=1)
-    sheet.goto(base + "licenses.txt")
+    known(sheet); sheet.goto(base + "licenses.txt")
     sheet.evaluate(
         """rows=>{document.body.innerHTML='<h1>PETE / ATHLETE LAB</h1><main>'+rows.map(([t,m])=>`<section><h2>${t}</h2><img src="./moves/${m}-0.webp"><img src="./moves/${m}-1.webp"></section>`).join('')+'</main>';
         const s=document.createElement('style');s.textContent='body{margin:0;background:#101211;color:#f5f5eb;font:15px system-ui;padding:28px}h1{margin:0 0 18px}main{display:grid;grid-template-columns:repeat(7,1fr);gap:16px}h2{font-size:14px;margin:0 0 6px}img{width:49%;height:150px;object-fit:contain;background:#26282a}';document.head.append(s)}""",

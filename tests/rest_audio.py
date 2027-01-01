@@ -1,6 +1,7 @@
 """Observe real media events. This deliberately runs through a full rest, no seek."""
 import asyncio,time,os
 from pathlib import Path
+from helpers import SEEN
 from playwright.async_api import async_playwright,expect
 
 base=os.getenv("LAB_URL","http://127.0.0.1:5127/athlete-lab/")
@@ -30,7 +31,7 @@ async def check(engine,width,week):
     await p.locator('[data-do="'+act+'"]').first.click()
  async def cue(value,timeout=10000):
     await p.wait_for_function("id=>window.observed.some(o=>o.id===id)",arg=value,timeout=timeout)
- await p.goto(base,wait_until='networkidle',timeout=90000)
+ await p.add_init_script(SEEN);await p.goto(base,wait_until='networkidle',timeout=90000)
  await expect(p.locator(".connection")).to_contain_text("ออฟไลน์ได้",timeout=90000)
  if engine.name=='chromium':await c.set_offline(True)
  await click('nav:1')

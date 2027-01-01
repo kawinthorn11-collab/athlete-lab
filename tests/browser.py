@@ -2,6 +2,7 @@
 
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
+from helpers import known
 from playwright.sync_api import sync_playwright, expect
 from tempfile import TemporaryDirectory
 from urllib.parse import urlparse
@@ -95,7 +96,7 @@ def run(pw, engine, width, height):
         )
 
     try:
-        page.goto(base, wait_until="networkidle", timeout=90000)
+        known(page); page.goto(base, wait_until="networkidle", timeout=90000)
         expect(get(".connection")).to_contain_text("ออฟไลน์ได้", timeout=90000)
         print(" worker controls page", flush=True)
         click("day:0")

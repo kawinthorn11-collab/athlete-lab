@@ -3,6 +3,7 @@
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from threading import Thread
 from pathlib import Path
+from helpers import known
 from functools import partial
 from tempfile import TemporaryDirectory
 from playwright.sync_api import sync_playwright, expect
@@ -37,7 +38,7 @@ with TemporaryDirectory() as root, sync_playwright() as pw:
             Object.defineProperty(window,'speechSynthesis',{value:undefined})
         """
         )
-        p.goto(url, wait_until="networkidle")
+        known(p); p.goto(url, wait_until="networkidle")
         expect(p.locator(".connection")).to_contain_text("ออฟไลน์ได้", timeout=30000)
         print(
             engine.name,

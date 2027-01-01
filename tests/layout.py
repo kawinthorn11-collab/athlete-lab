@@ -2,6 +2,7 @@
 
 from playwright.sync_api import sync_playwright, expect
 from pathlib import Path
+from helpers import known
 from os import getenv
 
 base = getenv("LAB_URL", "http://127.0.0.1:5127/athlete-lab/")
@@ -28,7 +29,7 @@ with sync_playwright() as pw:
             reduced_motion="reduce",
         )
         p.add_init_script(path="node_modules/axe-core/axe.min.js")
-        p.goto(base, wait_until="networkidle", timeout=90000)
+        known(p); p.goto(base, wait_until="networkidle", timeout=90000)
 
         def click(x):
             p.locator('[data-do="' + x + '"]').first.click()

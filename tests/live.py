@@ -1,5 +1,6 @@
 """Live link with a stand-in for cloud.js. No Google account or network is used."""
 from pathlib import Path
+from helpers import known
 from playwright.sync_api import sync_playwright,expect
 import json,os
 base=os.getenv("LAB_URL","http://127.0.0.1:5127/athlete-lab/")
@@ -27,9 +28,9 @@ def run(engine,width):
    if p.evaluate(js):return
    p.wait_for_timeout(200)
   raise AssertionError(js)
- p.goto(base,wait_until="networkidle",timeout=90000)
+ known(p); p.goto(base,wait_until="networkidle",timeout=90000)
  assert not loads,"loaded before the user asked"
- click("start");click("begin");click("ready")
+ click("day:0");click("start");click("begin");click("ready")
  click("sync");expect(p.locator("dialog")).to_contain_text("เขียนทับ");click("syncIn")
  expect(p.locator("#syncState")).to_contain_text("test@example.com");click("close")
  live=p.locator("main [data-live]")

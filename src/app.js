@@ -50,7 +50,7 @@ import {
   hr,
 } from "./store.js";
 import { startCamera, stopCamera } from "./camera.js";
-import { agree, agreed, backedUp, forget, isKept, keepData, lastBackup, remindLater, reminder } from "./keep.js";
+import { agree, agreed, backedUp, forget, greet, greeted, isKept, keepData, lastBackup, remindLater, reminder } from "./keep.js";
 import { hasPack, savePack } from "./pack.js";
 import { email, issues, line as lineChat } from "./contact.js";
 const $ = (q) => document.querySelector(q),
@@ -149,6 +149,7 @@ let db,
   previewHR = null,
   healthSpan = 7,
   previewHealth = null,
+  newcomer = false, // Nothing saved on this device and the welcome page not passed yet.
   backup = null;
 const current = () =>
   Math.min(
@@ -235,6 +236,7 @@ function render() {
   if (!db) return;
   useUnit(db.profile.unit);
   const running = db.active || db.timer;
+  document.body.classList.toggle("newcomer", newcomer);
   $("#tools").innerHTML =
     `<span class="connection" role="status">${ready ? icon("circle-check") + " ออฟไลน์ได้" : navigator.onLine ? "ออนไลน์" : "ออฟไลน์"}</span>${btn("lang", english ? "TH" : "EN", "square lang", 'aria-label="EN ใช้ภาษาอังกฤษ"')}${ico("voice", db.voice.muted ? "volume-x" : "volume-2", "เสียงโค้ช")}${ico("profile", "user-round", "โปรไฟล์และข้อมูล", "profile")}`;
   $("nav").innerHTML =
@@ -246,7 +248,7 @@ function render() {
           icon("timer") + ' กลับไปฝึก <span id="elapsed"></span>',
           "return",
         )
-      : "") + [home, program, library, nutrition, stats][page]();
+      : "") + (newcomer ? welcome : [home, program, library, nutrition, stats][page])();
   refreshWeight();
   tick();
 }
@@ -301,6 +303,18 @@ function locationSelector() {
 function homeKit() {
   return `<details><summary>อุปกรณ์ที่บ้าน</summary><p>${db.profile.gear.map((k) => equipment[k]).join(" · ") || "ใช้เฉพาะน้ำหนักตัว"} เลือกใช้อุปกรณ์ที่ตรวจแล้วว่ามั่นคงเท่านั้น ไม่ต้องมีม้านั่งหรือแร็ก บาร์โหนสูงเกินให้เลือกท่าอื่นแทน</p>${btn("gear", "จัดอุปกรณ์", "wide")}</details>`;
 }
+function welcome() {
+  return `<section class="welcome"><img src="./welcome.webp" alt="" fetchpriority="high"><small>ภาพตัวอย่าง</small><div class="tally" aria-hidden="true"><b>3</b>จาก 5 ครั้ง</div>
+ <div class="pitch"><h1>คุณฝึก<br>กล้องนับให้</h1><p>วางเครื่องให้เห็นทั้งตัว แล้วเริ่มได้เลย<br>ไม่ต้องสมัคร ภาพไม่ออกจากเครื่องคุณ</p>${btn("try", icon("scan-line") + " ลองสควอต 5 ครั้ง", "primary")}${btn("plan", "ดูแผนฝึกวันนี้", "flat")}</div></section>`;
+}
+function leaveWelcome() {
+  if (!newcomer) return;
+  newcomer = false;
+  greet();
+  nav(0);
+}
+const tryCard = () =>
+  `<button type="button" data-do="try" class="tryCard"><img src="./welcome.webp" alt=""><span><strong>ให้กล้องนับแทนคุณ</strong><small>ลองสควอต 5 ครั้ง<br>ภาพไม่ออกจากเครื่อง</small><em>${icon("scan-line")} ลองกล้อง</em></span></button>`;
 function home() {
   if (db.active) return workout(db.active);
   if (db.timer) return conditioning(db.timer);
@@ -347,6 +361,7 @@ function home() {
  <div class="progressLine"><div class="row between"><span>เฟส 0${phase + 1} &nbsp; / &nbsp; ${phases[phase][1]}</span>${btn("nav:1", "ดูแผน " + icon("arrow-up-right"), "link")}</div><div class="ticks" aria-hidden="true">${Array.from({ length: 12 }, (_, i) => `<i class="${i < w ? "lit" : ""}"></i>`).join("")}</div><small>สัปดาห์ที่ ${w} จาก 12 &nbsp; · &nbsp; ฝึกเวทแล้ว ${n} / ${target} ครั้ง</small></div>
  ${!db.profile.onboard ? btn("profile", icon("sliders-horizontal") + " ตั้งค่าสัปดาห์แรกและระดับการฝึก " + icon("chevron-right"), "flat wide") : ""}
  </div>
+ ${tryCard()}
  <section class="lineup">${section(list ? "รายการฝึก" : isRest ? "วันพัก" : "ฝึกความอึด", list ? btn("easy", db.profile.easy ? "โหมดเบา" : "ปรับความหนัก", "link") : "")}
  ${list ? `<div class="row subdued">${icon("timer")} วอร์มอัป 5 นาที <span>•</span> ${plan.sets * 5} เซ็ต <span>•</span> คูลดาวน์ 5 นาที</div>` + list.map((id, i) => moveRow(id, i, plan.sets + " เซ็ต × " + plan.reps + " ครั้ง" + (both(id) ? " / ข้าง" : ""))).join("") + `<p>พัก ${plan.rest} วินาทีต่อเซ็ต · หยุดเมื่อยังทำไหวอีก ${plan.rir} ครั้ง (RIR ${plan.rir})</p>` : isRest ? `<p>พักจากเวท เดินสบาย ๆ ถ้าร่างกายพร้อม กินให้ครบและนอนให้พอ</p>` + btn("cardio:W", "เดินเบา ๆ", "wide") : conditioningTips(k, w)}
  ${db.profile.place === "home" ? homeKit() : gym}
@@ -1589,26 +1604,26 @@ async function addPhoto(file) {
   }
 }
 let scanning = null, pendingReview = null, setReview = null;
-function scan(requested="air") {
+function scan(requested="air",trial=false) {
  const a=db.active;
  const id=tracks[requested]?requested:"air";
  const linked=!!(a?.since&&page===0&&a.part==="sets"&&a.restEnd===null&&a.list[a.index]===id&&$("#setForm"));
  const guide=scanGuide[tracks[id]],plan=dose(a?.week||w,a?.easy??db.profile.easy);
- const goal=Number(plan.reps.split("–")[0]);
+ const goal=trial?5:Number(plan.reps.split("–")[0]);
  const list=Object.keys(tracks).map(k=>[k,exercises[k][0]]);
- modal("Rep scan",
-   `<div class="scanPanel">${linked?'<b>'+exercises[id][0]+' • เซ็ต '+(count(a)+1)+'</b>':select("scanChoice","เลือกท่าที่จะนับ",list,id)}
-    <p>${guide[1]} ลองช้า ๆ แบบไม่ถือของก่อน</p>
+ modal(trial?"ลองสควอต 5 ครั้ง":"Rep scan",
+   `<div class="scanPanel">${trial?"":linked?'<b>'+exercises[id][0]+' • เซ็ต '+(count(a)+1)+'</b>':select("scanChoice","เลือกท่าที่จะนับ",list,id)}
+    <p>${guide[1]} ลองช้า ๆ แบบไม่ถือของก่อน</p>${trial?doctorNote():""}
     ${linked&&loadType(id)!=="body"?`<div class="scanWeight">${input("scanKg",unitName(),$("#kg").value,0,shown(500),.01,true)}<small>${loadLabel[loadType(id)]}<b id="scanLoad"></b></small></div>`:""}
-    ${liveSlot()}<div class="camera" hidden><video playsinline muted></video><canvas></canvas></div>
+    ${trial?"":liveSlot()}<div class="camera" hidden><video playsinline muted></video><canvas></canvas></div>
     <div id="range" aria-hidden="true" hidden><i></i></div>
     <div class="counterRow">${ico('repDown','minus','ลดหนึ่งครั้ง')}<div><output id="repCount">0</output><small> ครั้ง${both(id)?" / ข้าง":""}</small></div>${ico('repUp','plus','เพิ่มหนึ่งครั้ง')}</div>
     <small id="scanTiming"></small><div id="repBars" aria-hidden="true"></div>
     <div id="formReview"></div>
     <output id="angle">ยังไม่ได้เปิดกล้อง · กด + หรือ − เพื่อนับเอง</output>
-    ${db.voice.muted?"<small>โค้ชปิดเสียงอยู่ · เปิดจากไอคอนลำโพงก่อนเริ่มสแกน</small>":toggle("repTone","เสียงสั้นเมื่อกล้องนับได้ 1 ครั้ง",db.voice.repTone!==false)}
-    ${btn("camera","เปิดกล้องในเครื่อง","primary wide",'id="camButton"')}
-    <div class="row">${input("scanTarget","เป้าครั้ง",goal,1,99,1,true)}${btn("zeroReps","นับใหม่","grow flat")}</div>
+    ${db.voice.muted&&!trial?"<small>โค้ชปิดเสียงอยู่ · เปิดจากไอคอนลำโพงก่อนเริ่มสแกน</small>":toggle("repTone","เสียงสั้นเมื่อกล้องนับได้ 1 ครั้ง",db.voice.repTone!==false)}
+    ${btn("camera",trial&&!agreed()?"อ่านแล้ว รับทราบ · เปิดกล้อง":"เปิดกล้องในเครื่อง","primary wide",'id="camButton"')}
+    ${trial?`<input type="hidden" id="scanTarget" value="${goal}">`:`<div class="row">${input("scanTarget","เป้าครั้ง",goal,1,99,1,true)}${btn("zeroReps","นับใหม่","grow flat")}</div>`}
     ${linked?(both(id)?"<p>สลับฝั่งแล้วตรวจว่าครบทั้งสองข้าง ใช้จำนวนต่อข้างที่ทำได้ทั้งสองฝั่ง</p>":toggle("autoSave","ครบเป้าแล้วบันทึกและพักอัตโนมัติ",false)+'<small id="scanAdvice"></small>')+btn("applyReps","ใช้จำนวนนี้ในเซ็ต","wide outline"):""}
     <small>${guide[2]} → ${guide[3]} → ${guide[4]} • ไม่ต้องฝืนช่วงข้อเพื่อให้เครื่องนับ</small>
     <p>วัดแนวข้อ 2 มิติเท่าที่เห็น มุมกล้อง แสง เสื้อผ้า และการบังตัวทำให้นับพลาดได้ ระบบตรวจได้เฉพาะบางจุด ไม่วินิจฉัยหรือยืนยันความปลอดภัย</p>
@@ -1617,8 +1632,12 @@ function scan(requested="air") {
     ${toggle("position",exercises[id][3],false)}${toggle("caution","หลีกเลี่ยงการ"+exercises[id][4],false)}${toggle("control","คุมความเร็วและหายใจได้ ไม่เจ็บ",false)}
     ${btn("move:"+id,"ดูตัวอย่าง "+exercises[id][0],"wide")}</details></div>`);
  pendingReview=null;
- scanning={id,reps:[],shorts:0,faults:{},total:0,linked,canAuto:false,handle:$("#repCount"),spokeAt:0,reached:false};
+ scanning={id,trial,reps:[],shorts:0,faults:{},total:0,linked,canAuto:false,handle:$("#repCount"),spokeAt:0,reached:false};
  if(linked)syncScanLoad();
+}
+function trialDone(){
+ modal("ลองกล้องแล้ว",`<div class="trialDone"><b>5</b><h3>กล้องนับครบ 5 ครั้ง</h3><p>ตรงกับที่คุณทำไหม ถ้าไม่ตรง ลองเพิ่มแสง หรือขยับให้เห็นตั้งแต่ไหล่ถึงเท้า</p><p>ตอนฝึกตามแผน กล้องนับแบบนี้ได้ ${Object.keys(tracks).length} ท่า</p>${btn("close","ไปดูแผนฝึกวันนี้","primary wide")}${btn("try","ลองอีกครั้ง","wide")}</div>`);
+ coach("counted",true);
 }
 function syncScanLoad(){
  if(!scanning?.linked||!$("#kg"))return;
@@ -1647,6 +1666,7 @@ function updateReps(change,automatic=false) {
  const first=hit&&!s.reached;
  s.reached=hit;
  if(!automatic||!first)return;
+ if(s.trial)return trialDone();
  if(s.canAuto&&$("#autoSave")?.checked&&db.active?.since&&db.active.list[db.active.index]===s.id&&s.total===Number(target.value)&&!busy){
     const total=s.total;
     if(s.motion)db.active.measurement=s.motion;
@@ -1681,7 +1701,7 @@ function scanEvent(event) {
  if(event.live){showMotion(s,event.live);return;}
  if(event.rep){
    if(s.total>=999)return;
-   if(!db.voice.muted&&$("#repTone")?.checked&&!repFeedback())$("#repTone").checked=false;
+   if((s.trial||!db.voice.muted)&&$("#repTone")?.checked&&!repFeedback())$("#repTone").checked=false;
    s.motion=addCycle(s.motion,event.cycle);
    const last=s.reps.at(-1),t=last&&tempo(s.id,last);
    if(s.motion||t){
@@ -2352,11 +2372,19 @@ document.addEventListener("click", async (e) => {
       case "scan":
         scan(arg);
         break;
+      case "plan":
+        leaveWelcome();
+        break;
+      case "try":
+        leaveWelcome();
+        scan("air", true);
+        break;
       case "sensors":sensorHub();break;
       case "toScan":
         if(a?.part==="sets"&&!a.restEnd&&a.since)nav(0);
         scan(arg);break;
       case "camera":
+        if(scanning.trial){agree();$(".scanPanel .doctorNote")?.remove()}
         if($("#repTone")?.checked&&!unlockTone()){
           $("#repTone").checked=false;toast("เครื่องนี้ไม่รองรับเสียงนับสั้น")
         }
@@ -2641,6 +2669,7 @@ async function init() {
       return;
     }
     db = data ? await unpack(data) : fresh();
+    newcomer = !data && !greeted();
     if (!data && english && /-US$/i.test(navigator.language)) db.profile.unit = "lb";
     if (!db.voice.muted && db.voice.name !== studio) voiceList();
     if (!db.voice.muted) void loadCoach();

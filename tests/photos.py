@@ -3,7 +3,7 @@ Illustrated examples are a smoke test only. They cannot establish accuracy on ac
 """
 from pathlib import Path
 from playwright.sync_api import sync_playwright,expect
-from helpers import keep_camera
+from helpers import keep_camera, known
 import os,re,subprocess
 base=os.getenv("LAB_URL","http://127.0.0.1:5127/athlete-lab/")
 assert base in ("http://127.0.0.1:5127/athlete-lab/","https://kawinthorn11-collab.github.io/athlete-lab/")
@@ -17,7 +17,7 @@ with sync_playwright() as pw:
   p.on('pageerror',lambda e:problems.append(str(e)[:120]))
   p.on('console',lambda m:problems.append(m.text[:120]) if m.type=="error" and m.text.strip()!="INFO: Created TensorFlow Lite XNNPACK delegate for CPU." else None)
   c.on('request',lambda r:problems.append(r.method) if r.url.startswith('http') and ('?' in r.url or not r.url.startswith(base) or r.method!="GET") else None)
-  p.goto(base,wait_until="networkidle",timeout=90000)
+  known(p); p.goto(base,wait_until="networkidle",timeout=90000)
   expect(p.locator(".connection")).to_contain_text("ออฟไลน์ได้",timeout=90000)
   if engine.name=='chromium':keep_camera(p);c.set_offline(True);p.reload()
   p.locator('nav [data-do="nav:3"]').click()

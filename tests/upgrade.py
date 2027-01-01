@@ -2,6 +2,7 @@
 
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from helpers import known
 from tempfile import TemporaryDirectory
 from functools import partial
 from threading import Thread
@@ -38,7 +39,7 @@ with TemporaryDirectory() as root, sync_playwright() as pw:
         def click(key):
             p.locator(f'[data-do="{key}"]').first.click()
 
-        p.goto(url, wait_until="domcontentloaded", timeout=65000)
+        known(p); p.goto(url, wait_until="domcontentloaded", timeout=65000)
         expect(p.locator(".connection")).to_contain_text("ออฟไลน์ได้", timeout=60000)
         click("day:0")
         click("place:home")
@@ -68,7 +69,7 @@ with TemporaryDirectory() as root, sync_playwright() as pw:
         p = landing
         # A page opened in the same instant can hang in Chromium while the workers swap (7 of 40 runs).
         p.wait_for_timeout(1500)
-        p.goto(url, wait_until="domcontentloaded", timeout=65000)
+        known(p); p.goto(url, wait_until="domcontentloaded", timeout=65000)
         expect(p.locator("h1")).to_have_text("Paused")
         click("voice")
         expect(p.locator("#chosen")).to_have_value("studio-us")

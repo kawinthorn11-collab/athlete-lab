@@ -2,8 +2,8 @@ import {analyze,makeCounter,makeHips,missing,scanGuide,tracks} from "./pose.js";
 import {trackMotion} from "./form.js";
 import {hasCamera} from "./pack.js";
 const bones=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28],[27,29],[29,31],[28,30],[30,32]];
-function skeleton(ctx,pose,width,height){
- const size=Math.max(4,width/150),at=p=>[p.x*width,p.y*height];
+export function skeleton(ctx,pose,width,height,size=Math.max(4,width/150)){
+ const at=p=>[p.x*width,p.y*height];
  // Uncertain parts stay visible but faint. Below .2 the model is guessing.
  const show=(...ps)=>{const sure=Math.min(...ps.map(p=>p.visibility??0));ctx.globalAlpha=sure>=.5?1:.4;return sure>=.2};
  ctx.lineCap="round";ctx.lineWidth=size;

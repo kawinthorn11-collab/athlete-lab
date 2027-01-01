@@ -1,6 +1,7 @@
 """Import a synthetic health file in a throwaway profile. No real health data is read."""
 from datetime import date,timedelta
 from pathlib import Path
+from helpers import known
 from playwright.sync_api import sync_playwright,expect
 import json,os,time
 base=os.getenv("LAB_URL","http://127.0.0.1:5127/athlete-lab/")
@@ -24,7 +25,7 @@ def run(engine,width):
  if engine.name=="chromium":p.add_init_script(path="node_modules/axe-core/axe.min.js")
  click=lambda k:p.locator(f'[data-do="{k}"]').first.click()
  health=p.locator("#health")
- p.goto(base,wait_until="networkidle",timeout=90000)
+ known(p); p.goto(base,wait_until="networkidle",timeout=90000)
  click("nav:4");expect(health).to_contain_text("โดยส่งไฟล์จากแอป")
  click("health")
  for bad in [b"<HealthData/>",{**sample,"pulse":[dict(at=now,bpm=999)]},{**sample,"extra":1}]:

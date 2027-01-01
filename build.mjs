@@ -73,7 +73,7 @@ for (const file of [
   "icon-512.png",
 ])
   cp("assets/" + file, out + file);
-for (const file of ["drive.webp", "share-th.jpg", "share-en.jpg"]) cp("assets/" + file, out + file);
+for (const file of ["drive.webp", "welcome.webp", "share-th.jpg", "share-en.jpg"]) cp("assets/" + file, out + file);
 cp(
   "node_modules/@fontsource/anton/files/anton-latin-400-normal.woff2",
   out + "anton.woff2",
