@@ -25,6 +25,7 @@ const sure = (over) => async () => ({ topic: "backup", sure: 0.95, fits: 0.95, d
 // Most tests start with someone who already agreed.
 const agree = (env, now = 1e12) => handle(tap("agree:th"), env, now - 1, never);
 const never = async () => assert.fail("Jev must not be called");
+const full = (id, l) => topics[id][l] + "\n\n" + say.unhappy[l];
 let n = 0;
 const event = (over) => ({ type: "message", mode: "active", replyToken: "r" + ++n, webhookEventId: "e" + n, source: { type: "user", userId: "Ucustomer" }, ...over });
 const text = (t) => event({ message: { type: "text", text: t } });
@@ -98,7 +99,7 @@ test("a clear question gets the prepared answer and the chat is not stored", asy
   await agree(d.env);
   d.sent.length = 0;
   await handle(text("สำรองข้อมูลยังไงครับ ลับมาก"), d.env, 1e12, sure());
-  assert.deepEqual(d.said(), [topics.backup.th]);
+  assert.deepEqual(d.said(), [full("backup", "th")]);
   assert.equal(d.told().length, 0);
   const all = JSON.stringify(["people", "events", "counts"].map((x) => d.env.DB.raw.prepare("SELECT * FROM " + x).all()));
   assert.ok(!all.includes("ลับมาก") && !all.includes("Ucustomer"));
@@ -115,7 +116,7 @@ test("nothing typed reaches Jev before the person agrees, and they can take it b
   await handle(text("ไม่ให้อ่าน"), d.env, 1e12, never);
   await handle(text("สำรองยังไง"), d.env, 1e12, never);
   await handle(text("เจ็บหน้าอก"), d.env, 1e12, never);
-  assert.deepEqual(d.said(), [say.consent.th, say.refused.th, say.consent.th, topics.camera_count.th, say.agreed.th, topics.backup.th, say.refused.th, say.consent.th, say.danger.th]);
+  assert.deepEqual(d.said(), [say.consent.th, say.refused.th, say.consent.th, full("camera_count", "th"), say.agreed.th, full("backup", "th"), say.refused.th, say.consent.th, say.danger.th]);
 });
 
 test("the same event twice is answered once", async (t) => {
@@ -124,7 +125,7 @@ test("the same event twice is answered once", async (t) => {
   d.sent.length = 0;
   await handle(e, d.env, 1e12, sure());
   await handle(e, d.env, 1e12, sure());
-  assert.deepEqual(d.said(), [topics.backup.en]);
+  assert.deepEqual(d.said(), [full("backup", "en")]);
 });
 
 test("unclear: asks once, then a person; the bot stays quiet until released or 12 hours pass", async (t) => {
@@ -139,11 +140,11 @@ test("unclear: asks once, then a person; the bot stays quiet until released or 1
   assert.equal(d.said().length, 2);
   await handle(tap("bot:th"), d.env, now + 3000, never);
   await handle(text("สำรองยังไง"), d.env, now + 4000, sure());
-  assert.deepEqual(d.said().slice(2), [say.back.th, topics.backup.th]);
+  assert.deepEqual(d.said().slice(2), [say.back.th, full("backup", "th")]);
   await handle(text("คุยกับคน"), d.env, now + 5000, never);
   assert.equal(d.told().length, 1, "one notice an hour");
   await handle(text("สำรองยังไง"), d.env, now + 13 * 3600e3, sure());
-  assert.equal(d.said().at(-1), topics.backup.th);
+  assert.equal(d.said().at(-1), full("backup", "th"));
 });
 
 test("danger is answered without Jev, while waiting for a person, and without the database", async (t) => {
@@ -196,7 +197,7 @@ test("buttons work without Jev, and groups and stickers are left alone", async (
   await handle(tap("topic:th:toString"), d.env, 1e12, never);
   await handle(event({ message: { type: "sticker" } }), d.env, 1e12, never);
   await handle({ ...text("เจ็บหน้าอก"), source: { type: "group", userId: "U", groupId: "G" } }, d.env, 1e12, never);
-  assert.deepEqual(d.said(), [say.welcome.th, say.pick.en, topics.camera_open.en, topics.heart_rate.th]);
+  assert.deepEqual(d.said(), [say.welcome.th, say.pick.en, full("camera_open", "en"), full("heart_rate", "th")]);
   for (const x of d.sent) for (const i of x.messages[0].quickReply?.items || []) assert.match(i.action.data, /^(person|bot|agree|refuse):(th|en)$|^(menu|topic):(th|en):\w+$/);
 });
 
@@ -211,4 +212,16 @@ test("a person waiting can type the words we give them to return to the bot", ()
   for (const l of ["th", "en"]) assert.ok(wantsBot(say.human[l].match(/“([^”]+)”/)[1]));
   assert.ok(wantsBot("คุยกับบอตครับ"));
   assert.ok(!wantsBot("ไม่อยากคุยกับบอต"));
+});
+
+test("every answer offers our staff, and no message names the systems behind the bot", async (t) => {
+  const d = desk(t);
+  await agree(d.env);
+  for (const id of Object.keys(topics)) for (const l of ["th", "en"]) {
+    d.sent.length = 0;
+    await handle(tap(`topic:${l}:${id}`), d.env, 1e12, never);
+    assert.ok(d.sent[0].messages[0].quickReply.items.some((x) => x.action.data === "person:" + l), id);
+  }
+  for (const x of [...Object.values(topics), ...Object.values(say), ...Object.values(labels)]) for (const l of ["th", "en"]) assert.ok(!/jev|typesafe|cloudflare/i.test(x[l]), x[l]);
+  for (const l of ["th", "en"]) assert.ok(wantsPerson(labels.person[l]) && say.unhappy[l].includes(labels.person[l]) && say.welcome[l].includes(labels.person[l]));
 });

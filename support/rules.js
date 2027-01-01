@@ -7,7 +7,7 @@ const dangerEnglish = /chest (pain|tight|pressure|hurt)|(pain|tightness|pressure
 const crisisThai = /อยากตาย|ฆ่าตัวตาย|ไม่อยากมีชีวิต|ทำร้ายตัวเอง|ไม่อยากอยู่แล้ว/;
 const crisisEnglish = /suicid|kill myself|want to die|end my life|hurt myself on purpose|self.?harm/;
 const personThai = /(คุย|ติดต่อ|สอบถาม|ขอสาย|เรียก|ขอ)(กับ)?(คน|แอดมิน|เจ้าหน้าที่|ทีมงาน|พนักงาน)(จริง)?(หน่อย|ที|ได้|ค|นะ|$)/;
-const personEnglish = /(talk|speak|chat) (to|with) (a |an |the |some)?(real |actual )?(person|human|someone|agent|admin|staff|one)|human (agent|support)|real person/;
+const personEnglish = /(talk|speak|chat) (to|with) (a |an |the |some)?(real |actual )?(person|human|someone|agent|admin|staff|one)|human (agent|support)|real person|contact (your |our |the )?(team|staff|support)/;
 
 export const language = (text, last = "th") => (/[\u0e00-\u0e7f]/.test(text) ? "th" : /[a-z]{2}/i.test(text) ? "en" : last);
 export const isCrisis = (text) => crisisThai.test(th(text)) || crisisEnglish.test(flat(text));

@@ -143,8 +143,8 @@ export const menus = {
 
 export const say = {
   welcome: {
-    th: "สวัสดีครับ นี่คือระบบตอบอัตโนมัติของ Athlete Lab ถามเรื่องการใช้แอปได้เลย หรือพิมพ์ “คุยกับคน” เมื่อไรก็ได้ กรุณาอย่าส่งรหัสผ่านหรือข้อมูลสุขภาพ เรื่องส่วนตัวส่งอีเมล support@athletelab.dev ได้ ถ้าเป็นเหตุฉุกเฉินให้โทร 1669\n\nYou can write in English too.",
-    en: "Hello. This is Athlete Lab's automatic assistant. Ask about using the app, or type “talk to a person” at any time. Please don't send passwords or health details. For private matters, email support@athletelab.dev. In an emergency, call your local emergency number.",
+    th: "สวัสดีครับ นี่คือระบบตอบอัตโนมัติของ Athlete Lab ถามเรื่องการใช้แอปได้เลย หรือกด “ติดต่อเจ้าหน้าที่” เมื่อไรก็ได้ กรุณาอย่าส่งรหัสผ่านหรือข้อมูลสุขภาพ เรื่องส่วนตัวส่งอีเมล support@athletelab.dev ได้ ถ้าเป็นเหตุฉุกเฉินให้โทร 1669\n\nYou can write in English too.",
+    en: "Hello. This is Athlete Lab's automatic assistant. Ask about using the app, or tap “Contact our team” at any time. Please don't send passwords or health details. For private matters, email support@athletelab.dev. In an emergency, call your local emergency number.",
   },
   danger: {
     th: "หยุดฝึกทันทีครับ ถ้าเจ็บหน้าอก หายใจลำบาก หมดสติหรือใกล้หมดสติ โทร 1669 เดี๋ยวนี้ ถ้าอยู่นอกประเทศไทยให้โทรเบอร์ฉุกเฉินของประเทศนั้น อย่ารอคำตอบในแชตนี้ เพราะเราไม่ใช่บริการฉุกเฉิน",
@@ -154,23 +154,25 @@ export const say = {
     th: "ขอบคุณที่บอกเรานะครับ เรื่องนี้สำคัญมาก ถ้าตอนนี้ไม่ปลอดภัย โทร 1669 หรือไปโรงพยาบาลใกล้ที่สุด ถ้าอยากคุยกับคนที่รับฟัง โทรสายด่วนสุขภาพจิต 1323 ถ้ามีคนที่ไว้ใจอยู่ใกล้ บอกเขาตอนนี้เลยครับ เราไม่ใช่บริการฉุกเฉิน",
     en: "Thank you for telling us. This matters. If you are not safe right now, call your local emergency number (1669 in Thailand) or go to the nearest hospital. In Thailand you can also call 1323, the mental health hotline. If someone you trust is near, tell them now. We are not an emergency service.",
   },
-  // Nothing typed by a customer reaches Jev before they agree to this.
+  // Nothing typed by a customer reaches Jev before they agree to this. The provider is named on the privacy page, not here.
   consent: {
-    th: "ให้ระบบอัตโนมัติช่วยอ่านข้อความไหมครับ ถ้าตกลง ข้อความที่คุณพิมพ์จะส่งให้ TypeSafe ในสหรัฐฯ เพื่อเลือกคำตอบ กรุณาอย่าพิมพ์ข้อมูลสุขภาพหรือรหัสผ่าน ถ้าไม่ตกลง เลือกเรื่องจากปุ่มหรือคุยกับคนได้\n\nอ่านเพิ่ม https://athletelab.dev/privacy.html",
-    en: "May our automatic system read your messages? If you agree, what you type is sent to TypeSafe in the United States to choose an answer. Please don't type health details or passwords. If not, you can use the topic buttons or talk to a person.\n\nMore: https://athletelab.dev/privacy.html",
+    th: "ให้ระบบอัตโนมัติช่วยตอบไหมครับ ถ้าตกลง ข้อความที่คุณพิมพ์จะส่งให้ผู้ให้บริการภายนอกช่วยเลือกคำตอบ กรุณาอย่าพิมพ์ข้อมูลสุขภาพหรือรหัสผ่าน ถ้าไม่ตกลง เลือกเรื่องจากปุ่มหรือติดต่อเจ้าหน้าที่ได้\n\nรายละเอียด https://athletelab.dev/privacy.html",
+    en: "May our automatic assistant help answer you? If you agree, what you type is sent to an outside service provider that helps choose the answer. Please don't type health details or passwords. If not, you can use the topic buttons or contact our team.\n\nDetails: https://athletelab.dev/privacy.html",
   },
   agreed: { th: "ขอบคุณครับ พิมพ์คำถามอีกครั้งได้เลย เปลี่ยนใจเมื่อไรก็พิมพ์ “ไม่ให้อ่าน”", en: "Thank you. Please type your question again. To change your mind, type “stop reading”." },
-  refused: { th: "ได้ครับ ระบบจะไม่ส่งข้อความของคุณให้ TypeSafe เลือกเรื่องจากปุ่มได้เลย", en: "No problem. Your messages won't be sent to TypeSafe. Choose a topic below." },
+  refused: { th: "ได้ครับ ระบบจะไม่ส่งข้อความของคุณออกไปภายนอก เลือกเรื่องจากปุ่มได้เลย", en: "No problem. Your messages won't be sent to an outside provider. Choose a topic below." },
+  // Added under every topic answer.
+  unhappy: { th: "คำตอบยังไม่ตรงหรือยังไม่หายสงสัย กด “ติดต่อเจ้าหน้าที่” ได้เลยครับ", en: "Not what you needed? Tap “Contact our team”." },
   ask: { th: "ขอถามเพิ่มนิดครับ เป็นเรื่องไหนใกล้ที่สุด", en: "Just to check, which of these is closest?" },
   pick: { th: "เลือกเรื่องได้เลยครับ", en: "Choose a topic." },
   human: {
-    th: "ส่งเรื่องให้ทีมงานแล้วครับ จะตอบในแชตนี้เมื่อมีคนว่าง บอกเพิ่มได้ว่ากดอะไรแล้วเกิดอะไรขึ้น ใช้มือถือรุ่นไหน ถ้าสะดวกส่งอีเมลมาที่ support@athletelab.dev ได้เช่นกัน\n\nระหว่างรอ พิมพ์ “คุยกับบอต” เพื่อถามระบบอัตโนมัติต่อได้",
+    th: "ส่งเรื่องให้เจ้าหน้าที่แล้วครับ จะตอบในแชตนี้เมื่อมีคนว่าง บอกเพิ่มได้ว่ากดอะไรแล้วเกิดอะไรขึ้น ใช้มือถือรุ่นไหน ถ้าสะดวกส่งอีเมลมาที่ support@athletelab.dev ได้เช่นกัน\n\nระหว่างรอ พิมพ์ “คุยกับบอต” เพื่อถามระบบอัตโนมัติต่อได้",
     en: "I've passed this to our team. Someone will reply in this chat when they are free. You can add what you tapped, what happened and which phone you use. You can also email support@athletelab.dev.\n\nWhile you wait, type “back to the bot” to keep using the automatic assistant.",
   },
   back: { th: "กลับมาคุยกับระบบอัตโนมัติแล้วครับ ถามได้เลย", en: "You're back with the automatic assistant. Go ahead and ask." },
 };
 export const labels = {
-  person: { th: "คุยกับคน", en: "Talk to a person" },
+  person: { th: "ติดต่อเจ้าหน้าที่", en: "Contact our team" },
   bot: { th: "กลับไปคุยกับบอต", en: "Back to the bot" },
   more: { th: "เรื่องอื่น", en: "Other topics" },
   agree: { th: "ตกลง", en: "Agree" },

@@ -103,7 +103,8 @@ export async function handle(event, env, now = Date.now(), judge = ask) {
   };
   const answer = async (id) => {
     p.asked_at = 0;
-    await send(topics[id], id === "hello" ? menu(l) : id === "thanks" ? undefined : [toPerson(l), button(labels.more[l], `menu:${l}:all`)]);
+    const chat = id === "hello" || id === "thanks";
+    await send(chat ? topics[id] : { [l]: topics[id][l] + "\n\n" + say.unhappy[l] }, id === "hello" ? menu(l) : [toPerson(l), button(labels.more[l], `menu:${l}:all`)]);
     await save(db, p);
     await count(db, now, "topic:" + id);
   };
