@@ -2,6 +2,7 @@ import { script } from "./src/cues.js";
 import { exercises } from "./src/training.js";
 import { drawn } from "./src/figures.js";
 import { build } from "esbuild";
+import { email, issues } from "./src/contact.js";
 import { translate, translateHtml } from "./scripts/translate.mjs";
 import {
   existsSync,
@@ -51,17 +52,28 @@ write(
   translateHtml(page, english, missing)
     .replace('<html lang="th">', '<html lang="en">')
     .replace("./app.js", "./app.en.js")
-    .replace("./app.webmanifest", "./app.en.webmanifest"),
+    .replace("./app.webmanifest", "./app.en.webmanifest")
+    .replace("share-th.jpg", "share-en.jpg")
+    .replace('property="og:url" content="https://athletelab.dev/"', 'property="og:url" content="https://athletelab.dev/en.html"')
+    .replace('content="th_TH"', 'content="en_US"'),
 );
-for (const file of ["style.css", "app.webmanifest", "privacy.html", "terms.html"])
+for (const file of ["style.css", "app.webmanifest", "terms.html"])
   cp("src/" + file, out + file);
+const mail = `<a href="mailto:${email}">${email}</a>`,
+  board = (name) => `<a href="${issues}">${name}</a>`;
+write(
+  out + "privacy.html",
+  read("src/privacy.html", "utf8")
+    .replace("__CONTACT_TH__", email ? `อีเมล ${mail}` : `แจ้งเรื่องได้ที่ ${board("หน้ารับเรื่องบน GitHub")} หน้านี้เป็นสาธารณะ อย่าใส่ข้อมูลสุขภาพหรือข้อมูลส่วนตัว`)
+    .replace("__CONTACT_EN__", email ? `Email ${mail}` : `Use the ${board("GitHub issues page")}. It is public, so do not post health or personal details.`),
+);
 for (const file of [
-  "drive.png",
   "icon-180.png",
   "icon-192.png",
   "icon-512.png",
 ])
   cp("assets/" + file, out + file);
+for (const file of ["drive.webp", "share-th.jpg", "share-en.jpg"]) cp("assets/" + file, out + file);
 cp(
   "node_modules/@fontsource/anton/files/anton-latin-400-normal.woff2",
   out + "anton.woff2",
@@ -159,9 +171,14 @@ await build({
   minify: true,
   legalComments: "none",
 });
-const files = readdirSync(out, { recursive: true })
+const shipped = readdirSync(out, { recursive: true })
   .filter((x) => !["vision", "moves", ".nojekyll", "CNAME"].includes(x))
   .sort();
+// The camera model is kept on first use. Share pictures are only for link previews.
+const camera = shipped.filter((x) => x.startsWith("vision/")),
+  files = shipped.filter((x) => !camera.includes(x) && !x.startsWith("share-"));
+const v = createHash("sha256");
+for (const file of camera) v.update(read(out + file));
 const h = createHash("sha256");
 for (const file of [...files, "../src/sw.js"]) h.update(read(out + file));
 const rev = h.digest("hex").slice(0, 14);
@@ -169,6 +186,7 @@ write(
   out + "sw.js",
   read("src/sw.js", "utf8")
     .replace("__REVISION__", rev)
+    .replace("__VISION__", v.digest("hex").slice(0, 14))
     .replace("__CORE__", JSON.stringify(files)),
 );
 console.log("Offline bundle", rev, files.length, "assets");

@@ -1,6 +1,7 @@
 """Run the actual local model on Chromium's test-pattern video source. No device access."""
 
 from playwright.sync_api import sync_playwright, expect
+from helpers import keep_camera
 from os import getenv
 from pathlib import Path
 from sys import argv
@@ -38,6 +39,7 @@ with sync_playwright() as pw:
     )
     p.goto(base, wait_until="networkidle", timeout=90000)
     expect(p.locator(".connection")).to_contain_text("ออฟไลน์ได้", timeout=90000)
+    keep_camera(p)
     c.set_offline(True)
     p.reload()
     p.locator('[data-do="nav:2"]').click()

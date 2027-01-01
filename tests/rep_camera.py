@@ -4,6 +4,7 @@ No hardware camera, API key, or network upload is used.
 """
 from pathlib import Path
 from playwright.sync_api import sync_playwright,expect
+from helpers import keep_camera
 import tempfile,subprocess,os,json,argparse
 base=os.getenv("LAB_URL","http://127.0.0.1:5127/athlete-lab/")
 assert base in ("http://127.0.0.1:5127/athlete-lab/","https://kawinthorn11-collab.github.io/athlete-lab/")
@@ -40,6 +41,7 @@ with tempfile.TemporaryDirectory() as folder,sync_playwright() as pw:
  OscillatorNode.prototype.start=function(){window.confirmTones++;return original.apply(this,arguments)}""")
  p.goto(base,wait_until="networkidle",timeout=90000)
  expect(p.locator(".connection")).to_contain_text("ออฟไลน์ได้",timeout=90000)
+ keep_camera(p)
  c.set_offline(True)
  p.reload()
  def click(key):

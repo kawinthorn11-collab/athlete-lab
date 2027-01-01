@@ -1643,3 +1643,7 @@ input#find{min-height:46px}
 .legal a{color:var(--lime);display:inline-block;padding:4px 0}
 .legal hr{border:0;border-top:1px solid var(--line);margin:44px 0}
 body:has(.legal){height:auto;overflow:auto;display:block}
+.backupCard,.doctorNote{margin:14px 0;padding:14px 16px;border:1px solid var(--line);border-radius:14px}
+.backupCard p,.doctorNote p{margin:6px 0 10px;font-size:14px;color:var(--sub)}
+.doctorNote a{display:inline-block;padding:10px 0;color:var(--lime);font-size:14px}
+#deviceNote{width:100%;border-radius:10px;margin-top:6px;padding:10px;border:1px solid var(--line);background:transparent;color:var(--sub);font:13px/1.5 ui-monospace,monospace;resize:vertical}

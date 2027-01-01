@@ -31,6 +31,7 @@ with sync_playwright() as pw:
         click(a, "selectWeek:9")
         click(a, "planDay:5")
         click(a, "cardio:C")
+        click(a, "beginCardio:C")  # first session: the safety notice comes first
         expect(a.locator("#cardioTime")).to_be_visible()
         expect(a.locator("main")).to_contain_text("16–24 นาที")
         a.reload()

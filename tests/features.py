@@ -1,6 +1,7 @@
 """Exercise the expanded app in clean WebKit and Chromium contexts, no private fixtures."""
 from pathlib import Path
 from playwright.sync_api import sync_playwright,expect
+from helpers import keep_camera
 from datetime import datetime,timezone,timedelta
 import os,json,re
 base=os.getenv("LAB_URL","http://127.0.0.1:5127/athlete-lab/")
@@ -46,7 +47,7 @@ def run(engine,width):
  try:
    p.goto(base,wait_until="networkidle",timeout=90000)
    expect(get(".connection")).to_contain_text("ออฟไลน์ได้",timeout=90000)
-   if engine.name=="chromium":c.set_offline(True);p.reload()
+   if engine.name=="chromium":keep_camera(p);c.set_offline(True);p.reload()
    click("day:0")
    click("sensors")
    see(".sensorHub","unavailable");snap('sensors')

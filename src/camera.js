@@ -1,5 +1,6 @@
 import {analyze,makeCounter,makeHips,missing,scanGuide,tracks} from "./pose.js";
 import {trackMotion} from "./form.js";
+import {hasCamera} from "./pack.js";
 const bones=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28],[27,29],[29,31],[28,30],[30,32]];
 function skeleton(ctx,pose,width,height){
  const size=Math.max(4,width/150),at=p=>[p.x*width,p.y*height];
@@ -111,7 +112,9 @@ export async function startCamera(id="air",onEvent=()=>{}) {
     $(".camera").hidden = false;
     await video.play();
     if (current !== generation) return;
-    out.textContent = "กำลังเปิดโมเดลในเครื่อง…";
+    const kept = await hasCamera();
+    if (current !== generation) return;
+    out.textContent = kept ? "กำลังเปิดโมเดลในเครื่อง…" : "กำลังโหลดกล้องครั้งแรก ราว 20 MB ครั้งต่อไปเปิดได้ทันที…";
     const { PoseLandmarker, FilesetResolver } =
       await import("./vision/vision.js");
     const files = await FilesetResolver.forVisionTasks(
@@ -192,6 +195,6 @@ export async function startCamera(id="air",onEvent=()=>{}) {
     frame = requestAnimationFrame(loop);
   } catch {
     if (current === generation)
-      stopCamera("เปิดกล้องหรือโมเดลไม่ได้ ใช้รายการตรวจด้วยตัวเองด้านล่าง");
+      stopCamera(navigator.onLine || (await hasCamera()) ? "เปิดกล้องหรือโมเดลไม่ได้ ใช้รายการตรวจด้วยตัวเองด้านล่าง" : "ต้องต่อเน็ตหนึ่งครั้งเพื่อโหลดกล้อง ระหว่างนี้กด + หรือ − เพื่อนับเอง");
   }
 }

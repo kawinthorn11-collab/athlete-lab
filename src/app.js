@@ -10,8 +10,8 @@ import {available} from "./training.js";
 import {progressFor,loadType,loadAdvice,loadLabel,weightNote,roundKg,useUnit,unitName,toKg,shown,load} from "./weights.js";
 import {scanGuide,tracks} from "./pose.js";
 import {reviewReps,tempo} from "./form.js";
-import {platePic,cover,shot,example,referenceIds} from "./gallery.js";
-import { studio, playClip, stopVoice, keepAwake, rankVoice } from "./coach.js";
+import {galleryReady,platePic,cover,shot,example,referenceIds} from "./gallery.js";
+import { studio, loadCoach, playClip, stopVoice, keepAwake, rankVoice } from "./coach.js";
 import { script } from "./cues.js";
 import {
   equipment,
@@ -50,6 +50,9 @@ import {
   hr,
 } from "./store.js";
 import { startCamera, stopCamera } from "./camera.js";
+import { agree, agreed, backedUp, forget, isKept, keepData, lastBackup, remindLater, reminder } from "./keep.js";
+import { hasPack, savePack } from "./pack.js";
+import { email, issues } from "./contact.js";
 const $ = (q) => document.querySelector(q),
   main = $("main"),
   dialog = $("dialog");
@@ -293,7 +296,7 @@ function locationSelector() {
     )
     .join(
       "",
-    )}</div>${home ? btn("gear", icon("sliders-horizontal") + " อุปกรณ์", "link") : english ? "" : "<small>06:00–09:00</small>"}</div>`;
+    )}</div>${home ? btn("gear", icon("sliders-horizontal") + " อุปกรณ์", "link") : ""}</div>`;
 }
 function homeKit() {
   return `<details><summary>อุปกรณ์ที่บ้าน</summary><p>${db.profile.gear.map((k) => equipment[k]).join(" · ") || "ใช้เฉพาะน้ำหนักตัว"} เลือกใช้อุปกรณ์ที่ตรวจแล้วว่ามั่นคงเท่านั้น ไม่ต้องมีม้านั่งหรือแร็ก บาร์โหนสูงเกินให้เลือกท่าอื่นแทน</p>${btn("gear", "จัดอุปกรณ์", "wide")}</details>`;
@@ -333,13 +336,14 @@ function home() {
     dayStrip() +
     locationSelector() +
     `<div class="dashboard"><div class="feature"><section class="hero">
- ${cover(k,db.profile.place,w)==="drive"?'<img src="./drive.png" alt="" fetchpriority="high">':shot(cover(k,db.profile.place,w),"cover")}
+ ${cover(k,db.profile.place,w)==="drive"?'<img src="./drive.webp" alt="" fetchpriority="high">':shot(cover(k,db.profile.place,w),"cover")}
  <div class="heroContent"><div class="session"><i></i>${selected} · ${list ? "เวทเทรนนิ่ง" : isRest ? "ฟื้นฟู" : "คาร์ดิโอ"}</div>
  <h1 class="${line1.length > 4 ? "long" : ""}">${line1}<br>${line2}</h1>
  <div class="meta">${list ? icon("clock-3") + " ~" + mins + " นาที " + icon("dumbbell") + " " + list.length + " ท่า" : isRest ? "พักเต็มวัน" : icon("clock-3") + [" 10–15 นาที", " 15–20 นาที", " 16–24 นาที"][phase]}</div>
  </div><div class="heroBottom">${btn(list ? "start" : isRest ? "checkin" : "cardio:" + k, icon(isRest ? "activity" : "play") + (list ? "เริ่มฝึก" : isRest ? "เช็กความพร้อม" : "เริ่มจับเวลา") + icon("arrow-right"), "primary launch")}</div>
  </section>
  ${sensorBar()}
+ ${backupCard()}
  <div class="progressLine"><div class="row between"><span>เฟส 0${phase + 1} &nbsp; / &nbsp; ${phases[phase][1]}</span>${btn("nav:1", "ดูแผน " + icon("arrow-up-right"), "link")}</div><div class="ticks" aria-hidden="true">${Array.from({ length: 12 }, (_, i) => `<i class="${i < w ? "lit" : ""}"></i>`).join("")}</div><small>สัปดาห์ที่ ${w} จาก 12 &nbsp; · &nbsp; ฝึกเวทแล้ว ${n} / ${target} ครั้ง</small></div>
  ${!db.profile.onboard ? btn("profile", icon("sliders-horizontal") + " ตั้งค่าสัปดาห์แรกและระดับการฝึก " + icon("chevron-right"), "flat wide") : ""}
  </div>
@@ -349,6 +353,13 @@ function home() {
  </section></div>`
   );
 }
+function backupCard() {
+  const n = reminder(db);
+  return !n ? "" : `<div class="backupCard"><b>มีการฝึก ${n} ครั้งที่ยังไม่ได้สำรอง</b><p>ประวัติอยู่ในเครื่องนี้เท่านั้น ถ้าเบราว์เซอร์ถูกล้างหรือเครื่องหาย ประวัติจะหายด้วย</p><div class="row">${btn("export", icon("download") + " สำรองไฟล์", "outline grow")}${btn("later", "เตือนอีก 7 วัน", "flat")}</div></div>`;
+}
+const doctorNote = () =>
+  agreed() ? "" : `<div class="doctorNote"><b>อ่านก่อนฝึกครั้งแรก</b><p>แอปนี้ให้ความรู้ทั่วไป ไม่ใช่คำแนะนำทางการแพทย์ ปรึกษาแพทย์ก่อน ถ้ามีโรคหัวใจ ความดันสูง อาการบาดเจ็บ กำลังตั้งครรภ์ หรือไม่ได้ออกกำลังกายมานาน กล้องนับครั้งได้แต่ไม่ยืนยันว่าท่าถูกต้อง</p><a href="./terms.html" target="_blank" rel="noopener">อ่านเงื่อนไขและความปลอดภัย</a></div>`;
+const beginLabel = () => (agreed() ? "เริ่มวอร์มอัป" : "อ่านแล้ว รับทราบ · เริ่มวอร์มอัป");
 function program() {
   const { split } = db.profile;
   return (
@@ -356,7 +367,7 @@ function program() {
       "Training plan",
       db.profile.place === "home"
         ? "12 สัปดาห์ · ที่บ้าน ปรับเวลาได้ตามสะดวก"
-        : "12 สัปดาห์ · รอบเช้า 06:00–09:00 น.",
+        : "12 สัปดาห์ · ที่ฟิตเนส",
     ) +
     `<div class="columns"><section>
  ${section("เลือกสัปดาห์", btn("profile", "ตั้งค่า " + icon("settings-2"), "link"))}
@@ -384,7 +395,7 @@ function program() {
    .map((k, i) =>
      btn(
        "planDay:" + i,
-       `<span class="dayName">${short(weekDate(i))}</span><b class="grow">${titles[k]}</b><small>${series[k] ? "06:30–07:30" : k === "R" ? "หยุด" : "07:00–07:30"}</small>${icon("chevron-right")}`,
+       `<span class="dayName">${short(weekDate(i))}</span><b class="grow">${titles[k]}</b><small>${series[k] ? "เวท" : k === "R" ? "หยุด" : "คาร์ดิโอ"}</small>${icon("chevron-right")}`,
        "planrow",
      ),
    )
@@ -401,6 +412,8 @@ async function start(solo) {
     if(!db.voice.muted&&!db.voice.name)db.voice.name=studio;
     db.voice.awake=$("#startAwake").checked;
   }
+  agree();
+  keepData();
   const now = Date.now();
   db.active = {
     kind,
@@ -694,7 +707,7 @@ function summaryPage(a) {
       "Session recap",
       titles[a.kind] + " · " + locations[a.place] + " · " + when(a.end),
     ) +
-    `<div class="columns"><section><div class="bigtime">${clock(a.elapsed)}</div><h2>${a.sets.length} เซ็ต · ${sum(a.sets, (x) => x.reps)} ครั้งตามบันทึก</h2><p>ท่าสองข้างนับจำนวนครั้งต่อข้างเพียงครั้งเดียว</p>${sessionMeasures(a)}${btn("sensors",icon("heart-pulse")+" เซ็นเซอร์ / AirPods","wide outline")}${btn("checkin", "บันทึกความเหนื่อย", "primary wide")}${btn("nav:0", "กลับหน้าหลัก", "wide flat")}</section><section>${logDetails(a)}</section></div>`
+    `<div class="columns"><section><div class="bigtime">${clock(a.elapsed)}</div><h2>${a.sets.length} เซ็ต · ${sum(a.sets, (x) => x.reps)} ครั้งตามบันทึก</h2><p>ท่าสองข้างนับจำนวนครั้งต่อข้างเพียงครั้งเดียว</p>${backupCard()}${sessionMeasures(a)}${btn("sensors",icon("heart-pulse")+" เซ็นเซอร์ / AirPods","wide outline")}${btn("checkin", "บันทึกความเหนื่อย", "primary wide")}${btn("nav:0", "กลับหน้าหลัก", "wide flat")}</section><section>${logDetails(a)}</section></div>`
   );
 }
 function conditioningTips(k, n) {
@@ -1476,7 +1489,36 @@ function profile() {
  ${btn("data", icon("shield-check") + " ข้อมูลส่วนตัวและสำรองไฟล์", "wide")}
  ${btn("sync", icon("heart-pulse") + " เชื่อม iPhone ด้วย Google", "wide")}
  ${btn("photos", icon("camera") + " ภาพติดตามส่วนตัว", "wide")}
- <p id="offlineState">${ready ? "พร้อมใช้ออฟไลน์ในเบราว์เซอร์นี้" : "ยังไม่ยืนยันการเก็บไฟล์ออฟไลน์ เปิดออนไลน์และรอเครื่องหมายถูก"}</p><details><summary>ติดตั้งและใช้ออฟไลน์</summary><p>iPhone เปิดด้วย Safari แล้วแตะแชร์ → เพิ่มไปยังหน้าจอโฮม บน Mac ใช้ File → Add to Dock เมื่อรองรับ เปิดจากไอคอนครั้งแรกขณะออนไลน์ รอจนขึ้น “ออฟไลน์ได้” ก่อนออกจากเครือข่าย</p><p>แอปที่ติดตั้งอาจใช้ที่เก็บแยกจากแท็บเดิม ย้ายข้อมูลด้วยไฟล์สำรอง เบราว์เซอร์อาจคืนพื้นที่เมื่อเครื่องเต็ม</p></details>`,
+ ${btn("report", icon("circle-help") + " แจ้งปัญหาหรือถามเรา", "wide")}
+ <p id="offlineState">${ready ? "พร้อมใช้ออฟไลน์ในเบราว์เซอร์นี้" : "ยังไม่ยืนยันการเก็บไฟล์ออฟไลน์ เปิดออนไลน์และรอเครื่องหมายถูก"}</p><div id="pack"></div><details><summary>ติดตั้งและใช้ออฟไลน์</summary><p>iPhone เปิดด้วย Safari แล้วแตะแชร์ → เพิ่มไปยังหน้าจอโฮม บน Mac ใช้ File → Add to Dock เมื่อรองรับ เปิดจากไอคอนครั้งแรกขณะออนไลน์ รอจนขึ้น “ออฟไลน์ได้” ก่อนออกจากเครือข่าย</p><p>แอปที่ติดตั้งอาจใช้ที่เก็บแยกจากแท็บเดิม ย้ายข้อมูลด้วยไฟล์สำรอง เบราว์เซอร์อาจคืนพื้นที่เมื่อเครื่องเต็ม</p></details>`,
+  );
+  void showPack();
+}
+async function showPack() {
+  const box = $("#pack"),
+    done = await hasPack();
+  if (box?.isConnected)
+    box.innerHTML = done ? "<p>กล้องนับครั้งใช้ออฟไลน์ได้แล้ว</p>" : btn("pack", icon("download") + " เก็บกล้องไว้ใช้ออฟไลน์ · 23 MB", "wide flat");
+}
+let lastError = "";
+const noteError = (e) => (lastError = String(e?.message || e || "").slice(0, 200));
+window.addEventListener("error", (e) => noteError(e.error || e.message));
+window.addEventListener("unhandledrejection", (e) => noteError(e.reason));
+// The person sees this text before choosing to send it. It holds nothing from the log.
+async function deviceNote() {
+  const shell = (await caches?.keys().catch(() => []))?.find((x) => x.includes("-shell-"))?.split("-").at(-1);
+  return [`Version: ${shell || "online"}`, `Page: ${["home", "program", "moves", "food", "stats"][page]} ${english ? "en" : "th"}`, `Browser: ${navigator.userAgent}`, lastError && `Error: ${lastError}`].filter(Boolean).join("\n");
+}
+async function report() {
+  const note = await deviceNote();
+  modal(
+    "แจ้งปัญหาหรือถามเรา",
+    `<p>บอกสั้น ๆ ว่ากดอะไร แล้วเกิดอะไรขึ้น ภาพหน้าจอช่วยได้มาก</p>
+ ${email ? `<p>อีเมล <b>${email}</b></p>` : "<p>ตอนนี้รับเรื่องผ่าน GitHub ซึ่งทุกคนอ่านได้ อย่าใส่ข้อมูลสุขภาพหรือข้อมูลส่วนตัว</p>"}
+ <label>ข้อมูลเครื่องที่ช่วยให้แก้ได้เร็วขึ้น<textarea id="deviceNote" readonly rows="5">${esc(note)}</textarea></label>
+ <small>ไม่มีประวัติฝึกหรือข้อมูลสุขภาพในข้อความนี้ และจะไม่ถูกส่งจนกว่าคุณจะส่งเอง</small>
+ ${btn("copyNote", "คัดลอกข้อมูลเครื่อง", "wide outline")}
+ ${btn("sendReport", email ? "เขียนอีเมล" : "เปิดหน้ารับเรื่องบน GitHub", "primary wide")}`,
   );
 }
 const passwordField = (name, label) =>
@@ -1488,10 +1530,15 @@ function dataSettings() {
  <p>เว็บในโดเมนเดียวกันใช้พื้นที่จัดเก็บร่วมกัน แนะนำให้ตั้งรหัสผ่านก่อนบันทึกข้อมูลสำคัญ เก็บไฟล์สำรองไว้ในพื้นที่ส่วนตัว</p>
  ${locked() ? btn("lock", icon("lock-keyhole") + " เข้ารหัสแล้ว · ล็อกทันที", "wide") : btn("protect", "ตั้งรหัสเข้ารหัสข้อมูล", "wide")}
  ${btn("export", icon("download") + " ส่งออก " + (locked() ? "ไฟล์เข้ารหัส" : "JSON แบบอ่านได้"), "wide")}
+ <p>${lastBackup() ? "สำรองล่าสุด " + when(lastBackup()) : "ยังไม่เคยสำรองบนเครื่องนี้"}</p><p id="kept"></p>
  <p>ไฟล์รวมรูปและประวัติทั้งหมด การนำเข้าจะแทนข้อมูลเดิมหลังยืนยัน และใช้การตั้งค่ารหัสของเครื่องปลายทาง</p>
  <label>นำเข้าไฟล์สำรอง<input id="backup" type="file" accept=".json,application/json"></label>
  ${btn("reset", "ลบข้อมูลทั้งหมด", "danger wide")}`,
   );
+  const line = $("#kept");
+  void isKept().then((kept) => {
+    line.textContent = kept ? "เบราว์เซอร์รับไว้แล้วว่าจะไม่ลบข้อมูลนี้เองเมื่อพื้นที่เต็ม" : "เบราว์เซอร์อาจลบข้อมูลนี้เองเมื่อพื้นที่เต็มหรือไม่ได้เปิดนาน ควรสำรองไฟล์ไว้เสมอ";
+  });
 }
 function resetPrompt() {
   modal(
@@ -1711,6 +1758,7 @@ async function download() {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 60000);
+  backedUp();
 }
 function unlockView() {
   main.innerHTML = `<section class="timer"><h1>Athlete Lab</h1><form id="unlockForm">${passwordField("pass", "รหัสผ่านในเครื่อง")}<button class="primary wide">ปลดล็อก</button></form>${btn("reset", "ลบข้อมูลทั้งหมด", "flat wide")}</section>`;
@@ -1732,6 +1780,8 @@ async function collectHR(samples) {
 }
 async function beginCardio(kind) {
   if (db.active || db.timer) return;
+  agree();
+  keepData();
   const now = Date.now();
   db.timer = {
     kind,
@@ -2072,7 +2122,34 @@ document.addEventListener("click", async (e) => {
         break;
       case "export":
         await download();
+        if ($(".backupCard")) {
+          for (const card of document.querySelectorAll(".backupCard")) card.remove();
+          toast("ดาวน์โหลดไฟล์สำรองแล้ว เก็บไว้ในที่ปลอดภัย");
+        } else if ($("#kept")) dataSettings();
         break;
+      case "later":
+        remindLater();
+        $(".backupCard")?.remove();
+        break;
+      case "report":
+        await report();
+        break;
+      case "copyNote":
+        await navigator.clipboard.writeText(val("deviceNote"));
+        toast("คัดลอกแล้ว");
+        break;
+      case "sendReport":
+        if (email) location.href = `mailto:${email}?subject=${encodeURIComponent("Athlete Lab")}&body=${encodeURIComponent("\n\n" + val("deviceNote"))}`;
+        else window.open(issues + "/new", "_blank", "noopener");
+        break;
+      case "pack": {
+        const box = $("#pack");
+        box.innerHTML = "<p>กำลังโหลดกล้อง เปิดหน้านี้ไว้สักครู่…</p>";
+        void savePack()
+          .catch(() => toast("โหลดกล้องไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองใหม่"))
+          .then(() => box.isConnected && showPack());
+        break;
+      }
       case "lock":
         if ((await persist()) !== false) location.reload();
         break;
@@ -2087,6 +2164,7 @@ document.addEventListener("click", async (e) => {
           }
           db = backup;
           backup = null;
+          backedUp(); // The file just read still holds all of it.
           today();
           nav(0);
           toast("นำเข้าข้อมูลแล้ว");
@@ -2101,6 +2179,7 @@ document.addEventListener("click", async (e) => {
           await link.cloud?.leave(false).catch(() => {});
           localStorage.removeItem(syncKey);
           await reset();
+          forget();
           resetChannel?.postMessage("cleared");
           location.reload();
         } catch {
@@ -2109,23 +2188,25 @@ document.addEventListener("click", async (e) => {
         }
         break;
       case "start": {
+        void loadCoach();
         const date = weekDate(d);
         modal(
           "ก่อนเริ่มฝึก",
-          `<h3>${titles[currentKind()]} · Week ${pad(w)}</h3><p>${date === dayKey() ? "" : "กำลังเลือกแผนวันที่ " + short(date) + " แต่จะบันทึกตามเวลาที่ฝึกจริง "}${db.profile.place === "home" ? "ฝึกที่บ้าน · ตรวจพื้นที่และความมั่นคงของอุปกรณ์ก่อนเริ่ม" : "รอบเช้า 06:00–09:00 น. ปิดวันอาทิตย์และวันหยุดราชการ"}</p><p>ใช้น้ำหนักเบาก่อน หายใจออกเมื่อออกแรง ไม่กลั้นหายใจ</p><p>${stopInfo}</p>
+          `<h3>${titles[currentKind()]} · Week ${pad(w)}</h3><p>${date === dayKey() ? "" : "กำลังเลือกแผนวันที่ " + short(date) + " แต่จะบันทึกตามเวลาที่ฝึกจริง "}${db.profile.place === "home" ? "ฝึกที่บ้าน · ตรวจพื้นที่และความมั่นคงของอุปกรณ์ก่อนเริ่ม" : "เช็กเวลาเปิดของฟิตเนสก่อนเดินทาง"}</p>${doctorNote()}<p>ใช้น้ำหนักเบาก่อน หายใจออกเมื่อออกแรง ไม่กลั้นหายใจ</p><p>${stopInfo}</p>
  ${toggle("startCoach",db.voice.name===studio?"US Coach · บอกเซ็ต พัก และท่าถัดไป":"เปิดเสียงโค้ชระหว่างฝึก",!db.voice.muted)}
  ${toggle("startAwake","ขอเปิดจอค้างขณะฝึก",!!db.voice.awake)}
  <small>ลองฟังผ่าน AirPods ก่อนฝึก • iOS อาจหยุดเสียงเมื่อล็อกจอ</small>
  ${btn("previewStart",icon("play")+" ลองเสียงเตือนพัก","flat wide")}
- ${btn("begin", "เริ่มวอร์มอัป", "primary wide")}${btn("easy", "ปรับความหนัก", "wide flat")}`,
+ ${btn("begin", beginLabel(), "primary wide")}${btn("easy", "ปรับความหนัก", "wide flat")}`,
         );
         break;
       }
       case "solo":
-        modal("ฝึกท่าเดียว",`<h3>${exercises[arg][0]}</h3><p>${locations[db.profile.place]} · อุ่นร่างกายก่อนเสมอ การฝึกแยกจะลงประวัติแต่ไม่เพิ่มยอดโปรแกรมประจำสัปดาห์</p>
+        void loadCoach();
+        modal("ฝึกท่าเดียว",`<h3>${exercises[arg][0]}</h3><p>${locations[db.profile.place]} · อุ่นร่างกายก่อนเสมอ การฝึกแยกจะลงประวัติแต่ไม่เพิ่มยอดโปรแกรมประจำสัปดาห์</p>${doctorNote()}
         ${toggle("startCoach","เปิดเสียงโค้ชระหว่างฝึก",!db.voice.muted)}
         ${toggle("startAwake","ขอเปิดจอค้างขณะฝึก",!!db.voice.awake)}
-        <p>${stopInfo}</p>${btn("begin:"+arg,"เริ่มวอร์มอัป","wide primary")}`);
+        <p>${stopInfo}</p>${btn("begin:"+arg,beginLabel(),"wide primary")}`);
         break;
       case "begin":
         await start(arg);
@@ -2281,6 +2362,7 @@ document.addEventListener("click", async (e) => {
         stopCamera();
         stopVoice();break;
       case "voice":
+        void loadCoach();
         voiceOptions();
         break;
       case "retryTTS":
@@ -2381,6 +2463,10 @@ document.addEventListener("click", async (e) => {
         checkin();
         break;
       case "cardio":
+        if (!agreed()) modal("ก่อนเริ่มฝึก", `${doctorNote()}<p>${stopInfo}</p>${btn("beginCardio:" + arg, "อ่านแล้ว รับทราบ · เริ่มจับเวลา", "primary wide")}`);
+        else await beginCardio(arg);
+        break;
+      case "beginCardio":
         await beginCardio(arg);
         break;
       case "stopCardio":
@@ -2503,8 +2589,9 @@ function updateConnection() {
         : "ออฟไลน์";
 }
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker
-    .register("./sw.js", { scope: "./" })
+  // After the pictures on screen, so the worker finds them in the browser cache instead of fetching them again.
+  galleryReady
+    .then(() => navigator.serviceWorker.register("./sw.js", { scope: "./" }))
     .then((r) => {
       const offer = () => {
         if (r.waiting && navigator.serviceWorker.controller) $("#update").hidden = false;
@@ -2552,6 +2639,7 @@ async function init() {
     db = data ? await unpack(data) : fresh();
     if (!data && english && /-US$/i.test(navigator.language)) db.profile.unit = "lb";
     if (!db.voice.muted && db.voice.name !== studio) voiceList();
+    if (!db.voice.muted) void loadCoach();
     today();
     render();
     resumeLink();

@@ -28,3 +28,6 @@ ios/App/GoogleService-Info.plist
 !docs/moves/*.mp4
 !assets/moves/moves.json
 !src/lang/en.json
+# Link preview pictures. Other JPEG files stay private.
+!assets/share-*.jpg
+!docs/share-*.jpg

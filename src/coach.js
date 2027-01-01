@@ -5,15 +5,20 @@ const player = new Audio();
 let recordings,
   url,
   sequence = 0;
-const loading = fetch("./coach.json", { credentials: "omit" })
-  .then((r) => {
-    if (!r.ok) throw Error();
-    return r.json();
-  })
-  .then((data) => {
-    recordings = data;
-  })
-  .catch(() => {});
+let loading;
+// Large, and the coach starts muted: fetched when a voice may be needed. sw.js keeps it for offline use.
+export const loadCoach = () =>
+  (loading ??= fetch("./coach.json", { credentials: "omit" })
+    .then((r) => {
+      if (!r.ok) throw Error();
+      return r.json();
+    })
+    .then((data) => {
+      recordings = data;
+    })
+    .catch(() => {
+      loading = undefined; // Try again next time.
+    }));
 function releaseClip() {
   player.onended = player.onerror = null;
   if (url) URL.revokeObjectURL(url);
@@ -28,7 +33,7 @@ export function stopVoice() {
 export async function playClip(ids, rate, notify) {
   stopVoice();
   const requested = sequence, queue=[].concat(ids);
-  if (!recordings) await loading;
+  if (!recordings) await loadCoach();
   if (requested !== sequence) return;
   if (!queue.length || queue.some(id=>!recordings?.[id]))
     return notify("ไม่มีคลิปในเครื่อง เปิดออนไลน์เพื่อโหลดอีกครั้ง หรือเลือกเสียง TTS");

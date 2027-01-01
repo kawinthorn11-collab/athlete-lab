@@ -1,6 +1,7 @@
 """Drive camera inference with synthetic staged poses on a virtual device."""
 from pathlib import Path
 from playwright.sync_api import sync_playwright,expect
+from helpers import keep_camera
 import tempfile,subprocess,os
 base=os.getenv("LAB_URL","http://127.0.0.1:5127/athlete-lab/")
 assert base in ("http://127.0.0.1:5127/athlete-lab/","https://kawinthorn11-collab.github.io/athlete-lab/")
@@ -23,7 +24,7 @@ def run(index,move):
  p.on("console",lambda m:errors.append(m.text[:100]) if m.type=='error' and m.text.strip()!='INFO: Created TensorFlow Lite XNNPACK delegate for CPU.' else None)
  p.goto(base,wait_until="networkidle",timeout=90000)
  expect(p.locator(".connection")).to_contain_text("ออฟไลน์ได้",timeout=90000)
- c.set_offline(True);p.reload()
+ keep_camera(p);c.set_offline(True);p.reload()
  p.locator('nav [data-do="nav:2"]').click()
  p.locator('[data-do="scan"]').click()
  p.locator("#scanChoice").select_option(move)
