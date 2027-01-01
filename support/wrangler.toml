@@ -1,0 +1,20 @@
+name = "athlete-lab-support"
+main = "worker.js"
+workers_dev = true
+preview_urls = false
+compatibility_date = "2026-12-01"
+
+# Clears old event ids and idle people once a day.
+[triggers]
+crons = ["20 20 * * *"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "athlete-lab-support"
+database_id = "8b617b7e-367d-4cf3-b74b-d0836831b574"
+
+# Public channel number of @900ickpl.
+[vars]
+LINE_CHANNEL = "2013516443"
+
+# Secrets, never in this file: LINE_SECRET, JEV_KEY, OWNER_ID

@@ -73,6 +73,8 @@ with TemporaryDirectory() as root, sync_playwright() as pw:
         note = p.locator("#deviceNote").input_value()
         assert re.search(r"^Version: [0-9a-f]{14}$", note, re.M) and "Browser: " in note and len(note.splitlines()) == 3, note
         expect(p.locator("dialog")).to_contain_text("support@athletelab.dev"); expect(p.locator('[data-do="sendReport"]')).to_have_text("เขียนอีเมล")
+        # LINE opens outside the app and carries nothing in its address.
+        p.evaluate("window.open=(...a)=>{window.opened=a}"); click("lineChat"); assert p.evaluate("window.opened")==["https://line.me/R/ti/p/%40900ickpl","_blank","noopener"]
         snap("report"); click("close")
 
         # Camera: kept on request, survives with the server gone.

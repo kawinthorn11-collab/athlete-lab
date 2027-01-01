@@ -31,3 +31,4 @@ ios/App/GoogleService-Info.plist
 # Link preview pictures. Other JPEG files stay private.
 !assets/share-*.jpg
 !docs/share-*.jpg
+.wrangler/

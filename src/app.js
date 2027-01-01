@@ -52,7 +52,7 @@ import {
 import { startCamera, stopCamera } from "./camera.js";
 import { agree, agreed, backedUp, forget, isKept, keepData, lastBackup, remindLater, reminder } from "./keep.js";
 import { hasPack, savePack } from "./pack.js";
-import { email, issues } from "./contact.js";
+import { email, issues, line as lineChat } from "./contact.js";
 const $ = (q) => document.querySelector(q),
   main = $("main"),
   dialog = $("dialog");
@@ -1518,6 +1518,7 @@ async function report() {
  <label>ข้อมูลเครื่องที่ช่วยให้แก้ได้เร็วขึ้น<textarea id="deviceNote" readonly rows="5">${esc(note)}</textarea></label>
  <small>ไม่มีประวัติฝึกหรือข้อมูลสุขภาพในข้อความนี้ และจะไม่ถูกส่งจนกว่าคุณจะส่งเอง</small>
  ${btn("copyNote", "คัดลอกข้อมูลเครื่อง", "wide outline")}
+ ${lineChat ? btn("lineChat", "แชตใน LINE", "wide outline") + "<small>ใน LINE ระบบอัตโนมัติจะตอบก่อน และขอคุยกับคนได้ กรุณาอย่าส่งข้อมูลสุขภาพหรือรหัสผ่าน</small>" : ""}
  ${btn("sendReport", email ? "เขียนอีเมล" : "เปิดหน้ารับเรื่องบน GitHub", "primary wide")}`,
   );
 }
@@ -2137,6 +2138,9 @@ document.addEventListener("click", async (e) => {
       case "copyNote":
         await navigator.clipboard.writeText(val("deviceNote"));
         toast("คัดลอกแล้ว");
+        break;
+      case "lineChat":
+        window.open(lineChat, "_blank", "noopener");
         break;
       case "sendReport":
         if (email) location.href = `mailto:${email}?subject=${encodeURIComponent("Athlete Lab")}&body=${encodeURIComponent("\n\n" + val("deviceNote"))}`;
