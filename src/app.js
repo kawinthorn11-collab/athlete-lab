@@ -34,6 +34,7 @@ import {
 } from "./training.js";
 import { figure, draw } from "./figures.js";
 import moves from "../assets/moves/moves.json";
+import { drawCard, cardFile, cardSize } from "./share.js";
 import { food, menus, slots, adjustment } from "./food.js";
 import {
   open,
@@ -761,13 +762,32 @@ function logDetails(a) {
       .join("") || "<p>ยังไม่มีเซ็ต จึงไม่นับเป็นครั้งฝึก</p>"
   );
 }
+const shareButton = (a, look = "wide") => (a.sets?.length ? btn("card:" + a.end, icon("upload") + " ทำภาพสรุปไว้แชร์", look) : "");
+let sharing = null;
+async function shareCard(end) {
+  const a = db.log.find((x) => x.end === end);
+  if (!a) return;
+  modal("ภาพสรุปการฝึก", `<div class="shareCard"><canvas width="${cardSize[0]}" height="${cardSize[1]}" role="img"></canvas><p>หนึ่งขีดคือหนึ่งครั้งที่บันทึก สีเขียวคือครั้งที่กล้องช่วยนับ</p><div id="shareActions"></div><small>ไม่มีน้ำหนักที่ยก ชีพจร หรือสถานที่ในภาพ ภาพสร้างในเครื่อง ยังไม่ส่งไปไหนจนกว่าคุณจะแชร์เอง</small></div>`);
+  const canvas = $(".shareCard canvas");
+  try {
+    const card = await drawCard(canvas, a, { date: short(dayKey(new Date(a.end))), time: clock(a.elapsed) });
+    canvas.setAttribute("aria-label", `${card.title} ${card.sets} เซ็ต ${card.reps} ครั้ง`);
+    const file = await cardFile(canvas, "athlete-lab-" + dayKey(new Date(a.end)) + ".png");
+    if (!canvas.isConnected) return;
+    sharing = file;
+    const can = !!navigator.canShare?.({ files: [file] });
+    $("#shareActions").innerHTML = (can ? btn("cardShare", icon("upload") + " แชร์ภาพ", "primary wide") : "") + btn("cardSave", icon("download") + " บันทึกภาพ", (can ? "" : "primary ") + "wide");
+  } catch {
+    toast("สร้างภาพไม่ได้ ลองปิดแล้วเปิดใหม่");
+  }
+}
 function summaryPage(a) {
   return (
     headline(
       "Session recap",
       titles[a.kind] + " · " + locations[a.place] + " · " + when(a.end),
     ) +
-    `<div class="columns"><section><div class="bigtime">${clock(a.elapsed)}</div><h2>${a.sets.length} เซ็ต · ${sum(a.sets, (x) => x.reps)} ครั้งตามบันทึก</h2><p>ท่าสองข้างนับจำนวนครั้งต่อข้างเพียงครั้งเดียว</p>${backupCard()}${sessionMeasures(a)}${btn("sensors",icon("heart-pulse")+" เซ็นเซอร์ / AirPods","wide outline")}${btn("checkin", "บันทึกความเหนื่อย", "primary wide")}${btn("nav:0", "กลับหน้าหลัก", "wide flat")}</section><section>${logDetails(a)}</section></div>`
+    `<div class="columns"><section><div class="bigtime">${clock(a.elapsed)}</div><h2>${a.sets.length} เซ็ต · ${sum(a.sets, (x) => x.reps)} ครั้งตามบันทึก</h2><p>ท่าสองข้างนับจำนวนครั้งต่อข้างเพียงครั้งเดียว</p>${shareButton(a, "wide outline")}${backupCard()}${sessionMeasures(a)}${btn("sensors",icon("heart-pulse")+" เซ็นเซอร์ / AirPods","wide outline")}${btn("checkin", "บันทึกความเหนื่อย", "primary wide")}${btn("nav:0", "กลับหน้าหลัก", "wide flat")}</section><section>${logDetails(a)}</section></div>`
   );
 }
 function conditioningTips(k, n) {
@@ -1471,7 +1491,7 @@ function stats() {
      .join("") || "<p>ยังไม่มีบันทึก</p>"
  }</details>
  </section><section><div id="trend">${exerciseTrend()}</div>${section("ประวัติ", `<small>${events.length} ครั้ง</small>`)}
- ${events.map((a) => `<details><summary><span class="grow">${titles[a.kind]}<small>${when(a.end)}${a.place ? " · " + locations[a.place] : ""}</small></span>${clock(a.elapsed)}</summary>${sessionMeasures(a)}${a.sets ? logDetails(a) : "<p>เวลาที่จับจริง ไม่รวมช่วงหยุดนาฬิกา</p>"}</details>`).join("") || "<p>จบการฝึกพร้อมเซ็ตอย่างน้อยหนึ่งชุด หรือบันทึกเวลาเดินและบาส เพื่อสร้างกราฟแรก</p>"}
+ ${events.map((a) => `<details><summary><span class="grow">${titles[a.kind]}<small>${when(a.end)}${a.place ? " · " + locations[a.place] : ""}</small></span>${clock(a.elapsed)}</summary>${sessionMeasures(a)}${a.sets ? logDetails(a) + shareButton(a) : "<p>เวลาที่จับจริง ไม่รวมช่วงหยุดนาฬิกา</p>"}</details>`).join("") || "<p>จบการฝึกพร้อมเซ็ตอย่างน้อยหนึ่งชุด หรือบันทึกเวลาเดินและบาส เพื่อสร้างกราฟแรก</p>"}
  ${btn("photos", icon("camera") + " ภาพติดตามส่วนตัว", "wide flat")}
  </section></div>`
   );
@@ -1813,17 +1833,18 @@ function previewBackup(incoming) {
  <p>จะแทนข้อมูลทั้งหมดในเครื่องนี้ ${locked() ? "และเข้ารหัสด้วยรหัสปัจจุบัน" : "โดยยังไม่ได้เข้ารหัส"}</p>${btn("restore", "ยืนยันแทนที่", "primary wide")}${btn("close", "ยกเลิก", "wide")}`,
   );
 }
-async function download() {
+function saveFile(blob, name) {
   const a = document.createElement("a");
-  const url = URL.createObjectURL(
-    new Blob([JSON.stringify(await pack(db))], { type: "application/json" }),
-  );
+  const url = URL.createObjectURL(blob);
   a.href = url;
-  a.download = "athlete-lab-" + dayKey() + ".json";
+  a.download = name;
   document.body.appendChild(a);
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+async function download() {
+  saveFile(new Blob([JSON.stringify(await pack(db))], { type: "application/json" }), "athlete-lab-" + dayKey() + ".json");
   backedUp();
 }
 function unlockView() {
@@ -2201,6 +2222,17 @@ document.addEventListener("click", async (e) => {
           "ตั้งรหัสผ่าน",
           `<form id="protectForm"><p>อย่างน้อย 10 ตัวอักษร ใช้ปลดล็อกทุกครั้งที่เปิดใหม่ รหัสนี้กู้คืนไม่ได้ ไฟล์ส่งออกหลังตั้งรหัสจะเข้ารหัสด้วย</p>${passwordField("pass", "รหัสผ่าน")}${passwordField("pass2", "พิมพ์อีกครั้ง")}<button class="primary wide">เข้ารหัส</button></form>`,
         );
+        break;
+      case "card":
+        await shareCard(Number(arg));
+        break;
+      case "cardShare":
+        // Closing the share sheet is a choice, not an error.
+        await navigator.share({ files: [sharing] }).catch((e) => e.name === "AbortError" || toast("แชร์ไม่ได้ กดบันทึกภาพแทน"));
+        break;
+      case "cardSave":
+        saveFile(sharing, sharing.name);
+        toast("บันทึกภาพแล้ว");
         break;
       case "export":
         await download();

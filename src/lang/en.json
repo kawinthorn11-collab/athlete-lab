@@ -1381,5 +1381,18 @@
  "ต้องต่อเน็ตหนึ่งครั้งเพื่อโหลดกล้อง ระหว่างนี้กด + หรือ − เพื่อนับเอง": "Go online once to download the camera. Until then, press + or − to count.",
  "เลิกนับ แล้วเริ่มยก · Athlete Lab": "Stop counting. Start lifting. · Athlete Lab",
  "กล้องช่วยนับครั้ง 24 ท่า คลังท่า 84 ท่า แผนฝึก 12 สัปดาห์ และเสียงโค้ช ประวัติฝึกอยู่ในเครื่องคุณ": "A camera that counts reps for 24 moves, a library of 84, a 12-week plan and a voice coach. Your log stays on your device.",
- "เวท": "Weights"
+ "เวท": "Weights",
+ "{0} {1} เซ็ต {2} ครั้ง": "{0}, {1} sets, {2} reps",
+ "เวลา": "time",
+ "เซ็ตทั้งหมด": "sets",
+ "กล้องช่วยนับ {0} ครั้ง": "{0} counted by camera",
+ "ทำภาพสรุปไว้แชร์": "Make a picture to share",
+ "ภาพสรุปการฝึก": "Workout picture",
+ "หนึ่งขีดคือหนึ่งครั้งที่บันทึก สีเขียวคือครั้งที่กล้องช่วยนับ": "One stroke is one logged rep. Green strokes were counted with the camera.",
+ "ไม่มีน้ำหนักที่ยก ชีพจร หรือสถานที่ในภาพ ภาพสร้างในเครื่อง ยังไม่ส่งไปไหนจนกว่าคุณจะแชร์เอง": "The picture leaves out weights, heart rate and place. It is made on your device and goes nowhere until you share it.",
+ "สร้างภาพไม่ได้ ลองปิดแล้วเปิดใหม่": "Could not make the picture. Close this and try again.",
+ "แชร์ภาพ": "Share picture",
+ "บันทึกภาพ": "Save picture",
+ "แชร์ไม่ได้ กดบันทึกภาพแทน": "Could not share. Save the picture instead.",
+ "บันทึกภาพแล้ว": "Picture saved"
 }

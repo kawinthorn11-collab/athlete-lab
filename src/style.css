@@ -1729,3 +1729,7 @@ body:has(.legal){height:auto;overflow:auto;display:block}
  .setup #goalWeek li{grid-template-rows:64px auto;font-size:14px}
  .setup #goalWeek .lift i{height:64px}.setup #goalWeek .walk i{height:28px}
 }
+/* Workout picture */
+.shareCard{text-align:center}
+.shareCard canvas{display:block;height:min(56dvh,620px);width:auto;max-width:100%;margin:0 auto 14px;border:1px solid var(--line)}
+.shareCard p{color:var(--sub);margin:8px 0}
