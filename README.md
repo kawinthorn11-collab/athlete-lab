@@ -117,7 +117,7 @@ ffmpeg -v error -n -loop 1 -i .local/pose-reference.jpg -t 0.4 -vf 'scale=720:48
 
 ค่าเริ่มต้นคือปิดทั้งหมด ถ้าไม่มีไฟล์ `.env` เว็บจะไม่มีบัญชี ไม่มีการเก็บเงิน และเปิดทุกฟีเจอร์ฟรี
 
-**Payments:** Lemon Squeezy [ไม่รับร้านใหม่แล้วและจะปิดวันที่ 31 มีนาคม 2027](https://www.lemonsqueezy.com/) โค้ดทำตามสเปกและทดสอบแล้ว แต่ต้องเลือกผู้ให้บริการรายอื่นก่อนเปิดขายจริง ส่วนที่ต้องเปลี่ยนคือ `supabase/functions/lemonsqueezy-webhook/handler.js` ลิงก์ชำระเงินใน `src/account.js` และชื่อผู้ให้บริการในหน้า landing, privacy, terms และ refund ตาราง `subscriptions` ใช้กับรายอื่นได้เลย
+**Payments:** เลือก [Polar](https://polar.sh/docs/merchant-of-record/introduction) เป็นผู้ขายและรับเงิน เพราะ Lemon Squeezy ไม่รับร้านใหม่และจะปิด 31 มีนาคม 2027 หน้า landing, privacy, terms และ refund เขียนชื่อ Polar แล้ว **แต่โค้ดรับเงินยังเป็นของ Lemon Squeezy** ต้องเปลี่ยนหลัง Polar อนุมัติร้านและก่อนเปิดขาย คือ `supabase/functions/lemonsqueezy-webhook/handler.js` ลิงก์ชำระเงินใน `src/account.js` และค่าด้านล่าง ตาราง `subscriptions` ใช้ได้เลย ระหว่างนี้ห้ามแจกลิงก์ชำระเงินของ Polar เพราะจ่ายแล้วจะไม่ได้ Pro
 
 | ค่า | ใส่ที่ไหน | ใช้ทำอะไร |
 |---|---|---|
