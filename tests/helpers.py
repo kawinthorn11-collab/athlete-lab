@@ -10,6 +10,8 @@ def keep_camera(p):
     p.locator('dialog [data-do="close"]').first.click()
 
 
+TH = "app-th.html"
+EN = "app.html"  # The site's front page is the landing page; site.py covers it.
 SEEN = "try{localStorage.getItem('athlete-lab-welcome')||localStorage.setItem('athlete-lab-welcome',1)}catch{}"
 
 

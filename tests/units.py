@@ -1,7 +1,7 @@
 """Pounds and kilograms: the default, the fields, a switch in the middle of a set, and the log staying in kilograms."""
 import sys
 from pathlib import Path
-from helpers import known
+from helpers import EN, TH, known
 from playwright.sync_api import expect, sync_playwright
 
 base = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:5127/athlete-lab/"
@@ -13,7 +13,7 @@ read = """() => new Promise((ok, no) => { const r = indexedDB.open('pete-athlete
 with sync_playwright() as p:
     for engine, width, height in (("webkit", 390, 844), ("chromium", 1280, 800)):
         b = getattr(p, engine).launch()
-        for locale, page, unit in (("en-GB", "en.html", "kg"), ("th-TH", "", "กก.")):
+        for locale, page, unit in (("en-GB", EN, "kg"), ("th-TH", TH, "กก.")):
             g = b.new_page(locale=locale); known(g); g.goto(base + page); g.locator('[data-do="profile"]').first.click()
             assert f"({unit})" in g.inner_text("#profileForm"), (locale, unit); g.close()
         g = b.new_page(locale="en-US", viewport=dict(width=width, height=height), reduced_motion="reduce")
@@ -21,10 +21,10 @@ with sync_playwright() as p:
         def do(action):
             inside = "dialog " if g.locator("dialog[open]").count() else ""
             g.locator(f'{inside}[data-do="{action}"]:visible').first.click()
-        def submit(form): g.locator(f"#{form} button.primary").click(); g.wait_for_timeout(200)
+        def submit(form): g.locator("[form=setForm]" if form == "setForm" else f"#{form} button.primary").click(); g.wait_for_timeout(200)
         def log(): g.wait_for_timeout(300); return g.evaluate(read)
         def near(a, b): assert abs(a - b) < 1e-6, (engine, a, b)
-        known(g); g.goto(base + "en.html"); do("profile")
+        known(g); g.goto(base + EN); do("profile")
         assert "Starting weight (lb)" in g.inner_text("#profileForm")
         g.screenshot(path=runs / f"lb-{engine}-profile.png")
         g.fill("#weight", "180"); submit("profileForm"); near(log()["profile"]["kg"], 81.6466266)
@@ -32,7 +32,7 @@ with sync_playwright() as p:
         do("loadSettings"); g.fill("#barMass", "45"); g.fill("#plateStep", "2.5"); g.fill("#dumbStep", "5")
         g.screenshot(path=runs / f"lb-{engine}-gear.png"); submit("loadForm")
         near(log()["profile"]["barMass"], 20.41165665)
-        g.fill("#reps", "10"); g.fill("#kg", "50"); g.fill("#rir", "3"); do("kgStep:1")
+        g.fill("#reps", "10"); g.fill("#kg", "50"); g.fill("#rir", "3"); do("step:kg:1")
         assert g.input_value("#kg") == "55" and "55 lb × 1 dumbbell" in g.inner_text("#weightDetail")
         g.locator("#kg").scroll_into_view_if_needed(); g.screenshot(path=runs / f"lb-{engine}-set.png")
         # The same weight, not the same number, after a switch in the middle of a set.

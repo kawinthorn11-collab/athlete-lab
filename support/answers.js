@@ -70,20 +70,20 @@ export const topics = {
   delete_data: {
     means: "how the user can delete their own data or account",
     button: { th: "ลบข้อมูล", en: "Delete my data" },
-    th: "กดรูปคน เลือก \"ข้อมูลส่วนตัวและสำรองไฟล์\" แล้ว \"ลบข้อมูลทั้งหมด\" ถ้าเคยเชื่อม Google ให้ลบบัญชี Athlete Lab ในหน้าเชื่อม iPhone ก่อน การลบกู้คืนไม่ได้ครับ",
-    en: "Tap the person icon, open the personal data and backup page, then delete all data. If you connected Google, delete your Athlete Lab account on the iPhone connection page first. Deleting can't be undone.",
+    th: "กดรูปคน เลือก \"ข้อมูลส่วนตัวและสำรองไฟล์\" แล้ว \"ลบข้อมูลทั้งหมด\" ลบแล้วกู้คืนไม่ได้ครับ",
+    en: "Tap the person icon, open the personal data and backup page, then delete all data. Deleting can't be undone.",
   },
   privacy: {
     means: "who can see personal data, where it is stored, whether it is sold or shared",
     button: { th: "ใครเห็นข้อมูล", en: "Who sees my data" },
-    th: "ประวัติฝึก อาหาร และรูปอยู่ในเครื่องของคุณ ไม่มีโฆษณาหรือตัวติดตามครับ ถ้าเปิด \"เชื่อม iPhone ด้วย Google\" จะส่งชีพจรและสถานะการฝึกล่าสุดผ่าน Google อ่านต่อที่ https://athletelab.dev/privacy.html",
-    en: "Your training log, meals and photos stay on your device. There are no ads or trackers. If you turn on Connect iPhone with Google, your latest heart rate and workout status are sent through Google. Read more: https://athletelab.dev/privacy.html",
+    th: "ประวัติฝึก อาหาร และรูปอยู่ในเครื่องของคุณ ไม่มีโฆษณาหรือตัวติดตามครับ อ่านเพิ่ม https://athletelab.dev/privacy.html",
+    en: "Your training log, meals and photos stay on your device. There are no ads or trackers. Read more: https://athletelab.dev/privacy.html",
   },
   heart_rate: {
     means: "live heart rate, AirPods, Apple Watch, Apple Health, breathing or HRV readings",
-    button: { th: "AirPods และชีพจร", en: "AirPods, heart rate" },
-    th: "ชีพจรสดต้องใช้แอป iPhone ซึ่งยังไม่เปิดให้โหลดทั่วไปครับ ตอนนี้กรอกชีพจรเองได้ แอปไม่ได้วัดการหายใจหรือ HRV แบบสด",
-    en: "Live heart rate needs our iPhone app, which is not open to the public yet. For now you can type in your heart rate yourself. The app does not measure breathing or HRV live.",
+    button: { th: "ชีพจร", en: "Heart rate" },
+    th: "เว็บอ่านชีพจรสดไม่ได้ครับ กรอกค่าเองหรือนำเข้าไฟล์ CSV ได้ที่หน้าสถิติ แอปไม่ได้วัดการหายใจหรือ HRV แบบสด",
+    en: "The web app can't read live heart rate. You can type in a reading or import a CSV file on the Stats page. It does not measure breathing or HRV live.",
   },
   coach_voice: {
     means: "the coach voice or sound: turning it on, no sound, changing it",
@@ -137,7 +137,7 @@ export const menus = {
   camera: { button: { th: "กล้อง", en: "Camera" }, topics: ["camera_count", "camera_open", "camera_privacy"] },
   data: { button: { th: "ข้อมูลและสำรอง", en: "Data and backup" }, topics: ["backup", "move_device", "lost_history", "passcode", "delete_data", "privacy"] },
   training: { button: { th: "การฝึก", en: "Training" }, topics: ["start", "no_equipment", "weight", "pain", "coach_voice"] },
-  heart: { button: { th: "ชีพจร/AirPods", en: "Heart rate" }, topics: ["heart_rate"] },
+  heart: { button: { th: "ชีพจร", en: "Heart rate" }, topics: ["heart_rate"] },
   app: { button: { th: "ตัวแอป", en: "The app" }, topics: ["price", "install", "offline", "language_units", "stuck"] },
 };
 

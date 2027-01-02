@@ -2,7 +2,7 @@
 
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
-from helpers import known
+from helpers import TH, known
 from playwright.sync_api import sync_playwright, expect
 from tempfile import TemporaryDirectory
 from urllib.parse import urlparse
@@ -60,7 +60,7 @@ def run(pw, engine, width, height):
         get("#" + id).fill(str(value))
 
     def submit(id):
-        get("#" + id + " button:not([type=button])").click()
+        get("[form=setForm]" if id == "setForm" else "#" + id + " button:not([type=button])").click()
 
     def see(sel, text):
         expect(get(sel).first).to_contain_text(text)
@@ -96,7 +96,7 @@ def run(pw, engine, width, height):
         )
 
     try:
-        known(page); page.goto(base, wait_until="networkidle", timeout=90000)
+        known(page); page.goto(base + TH, wait_until="networkidle", timeout=90000)
         expect(get(".connection")).to_contain_text("ออฟไลน์ได้", timeout=90000)
         print(" worker controls page", flush=True)
         click("day:0")
@@ -139,6 +139,7 @@ def run(pw, engine, width, height):
         click("close")
         click("nav:1")
         click("selectWeek:5")
+        see("main", "Full Body B")
         click("split")
         get("#split").check()
         submit("profileForm")
@@ -146,6 +147,10 @@ def run(pw, engine, width, height):
         click("selectWeek:5")
         see("main", "Upper Body")
         see("main", "Lower Body")
+        click("split")
+        get("#split").uncheck()
+        submit("profileForm")
+        click("nav:1")
         click("selectWeek:1")
         click("planDay:0")
         click("start")
@@ -160,6 +165,7 @@ def run(pw, engine, width, height):
         see("h1", "Goblet Squat")
         layout()
         shot("workout")
+        fill("reps", "")  # An emptied field is refused.
         submit("setForm")
         see("h1", "Goblet Squat")
         fill("reps", 8)
@@ -184,7 +190,7 @@ def run(pw, engine, width, height):
         page.reload()
         see("h1", "Rest")
         click("next")
-        see("main", "เซ็ต 2 / 2")
+        see("main", "เซ็ต 2 / 3")
         click("skip")
         click("confirmSkip")
         see("h1", "DB Floor Press")
@@ -208,7 +214,8 @@ def run(pw, engine, width, height):
             get("#" + key).select_option(v)
         submit("checkForm")
         see("main", "Easy Walk")
-        click("cardio:C")
+        expect(get('[data-do="cardio:C"]')).to_have_count(0)  # Nobody chose basketball.
+        click("cardio:N")
         click("discardTimer")
         click("confirmDiscard")
         click("nav:3")

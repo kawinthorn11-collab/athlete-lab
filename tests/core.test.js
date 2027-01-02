@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { titles, exercises, series, dose, week, goals } from "../src/training.js";
-import { food, menus, totals } from "../src/food.js";
+import { titles, exercises, series, dose, week, goalChoices, sports, swaps, available } from "../src/training.js";
+import { food, menusOf, packIds, totals, kcal, planned, mealKind } from "../src/food.js";
 import { draw, drawn } from "../src/figures.js";
 import { readFileSync } from "node:fs";
 const moves = JSON.parse(readFileSync(new URL("../assets/moves/moves.json", import.meta.url), "utf8"));
@@ -19,7 +19,7 @@ import { knee } from "../src/camera.js";
 test("12 weekly prescriptions × both tracks keep Sunday free and allow recovery", () => {
   for (const split of [true, false])
     for (let n = 1; n <= 12; n++) {
-      const plan = week(n, split);
+      const plan = week(n, { split });
       assert.equal(plan.length, 7);
       assert.equal(plan.at(-1), "R");
       assert.ok(plan.every((k) => titles[k]));
@@ -29,6 +29,9 @@ test("12 weekly prescriptions × both tracks keep Sunday free and allow recovery
       );
       assert.ok(dose(n, false).sets <= 3);
       assert.equal(dose(n, true).sets, 1);
+      assert.equal(dose(n, false).sets, n % 4 ? 3 : 2);
+      assert.equal(dose(n, false, true).sets, n % 4 ? 2 : 1);
+      assert.equal(week(n, { days: 4, cardio: "walk" }).filter((k) => series[k]).length, 4);
       assert.ok(dose(n, false).rir >= 2);
     }
 });
@@ -54,11 +57,25 @@ test("each move has a valid alternative, illustrated endpoints and breathing cue
   }
 });
 test("meal totals for all days are in target range", () => {
-  assert.ok(food.length >= 25);
-  assert.equal(menus.length, 7);
-  for (const m of menus) {
+  assert.equal(packIds("thai").length, 28);
+  for (const m of menusOf("thai")) {
     const { protein, min, max } = totals(m);
     assert.ok(protein >= 115 && protein <= 145 && max > min && min > 0);
+  }
+});
+test("the global library: 28 meals without prices, believable numbers, and a full day every day", () => {
+  const ids = packIds("global");
+  assert.equal(ids.length, 28);
+  assert.equal(new Set(ids.map((i) => food[i][0])).size, 28);
+  for (const i of ids) {
+    const [, , protein, price] = food[i];
+    assert.ok(price === null && mealKind(i) && kcal[i][0] < kcal[i][1] && protein * 4 <= kcal[i][0], food[i][0]);
+  }
+  for (const m of menusOf("global")) assert.ok(m.every((i) => ids.includes(i)));
+  for (let day = 0; day < 7; day++) {
+    const plain = planned(day, false, "global"), bulk = planned(day, true, "global");
+    assert.ok(plain.protein >= 130 && plain.protein <= 165 && plain.low >= 1600, JSON.stringify(plain));
+    assert.ok(bulk.low - plain.low >= 350 && !plain.max && !bulk.max);
   }
 });
 test("local calendar including year boundary", () => {
@@ -231,18 +248,37 @@ test("backups cannot insert mismatched lifts or duplicate measurements", () => {
   d.pulse.push(sample, sample);
   assert.throws(() => validate(d));
 });
-test("each goal keeps three strength days, and only basketball brings the ball", () => {
-  for (const goal of [undefined, ...Object.keys(goals)])
+test("the weekend and cardio days follow the chosen cardio, without a ball unless it was chosen", () => {
+  for (const goal of goalChoices)
+    for (const [cardio, [kind]] of Object.entries(sports))
+      for (const days of [3, 4])
+        for (let n = 1; n <= 12; n++) {
+          const plan = week(n, { goal, cardio, days });
+          assert.equal(plan.filter((k) => series[k]).length, days);
+          assert.ok(plan.every((k) => series[k] || ["R", "W", kind].includes(k)));
+          if (n % 4) assert.equal(plan[5], kind);
+          assert.equal(plan.includes("C"), cardio === "ball" && n % 4 > 0);
+        }
+});
+test("a swap never leaves the muscle group or needs missing equipment, and a gym offers every kind", () => {
+  for (const id of ["squat", "floor", "hinge", "curl"]) {
+    const all = swaps(id, "gym", []);
+    assert.ok(all.length > 2 && !all.includes(id) && new Set(all).size === all.length, id);
+    assert.ok(swaps(id, "home", []).every((k) => available(k, "home", [])));
+  }
+});
+test("plans from before the cardio choice keep their week", () => {
+  for (const goal of [undefined, "strong", "muscle", "lean", "ball"])
     for (let n = 1; n <= 12; n++) {
-      const plan = week(n, false, { goal });
+      const plan = week(n, { goal });
       assert.equal(plan.filter((k) => series[k]).length, 3);
       assert.equal(plan.includes("C"), (!goal || goal === "ball") && n % 4 > 0);
       assert.equal(plan.filter((k) => k === "W").length + plan.filter((k) => k === "C").length, goal === "lean" ? 3 : 2);
-      if (!goal) assert.deepEqual(plan, week(n, false));
+      if (!goal) assert.deepEqual(plan, week(n, {}));
     }
 });
 test("a plan can start on any day, and then runs exactly as it does from a Monday", () => {
-  const run = (first, split) => Array.from({ length: 12 }, (_, i) => week(i + 1, split, { goal: "lean", first })).flat();
+  const run = (first, split) => Array.from({ length: 12 }, (_, i) => week(i + 1, { split, goal: "lean", first })).flat();
   for (const split of [true, false])
     for (let first = 0; first < 7; first++) {
       const days = run(first, split);
@@ -255,7 +291,8 @@ test("a plan can start on any day, and then runs exactly as it does from a Monda
 test("a saved goal is checked and an old log without one still opens", () => {
   const old = fresh();
   assert.doesNotThrow(() => validate(old));
-  assert.doesNotThrow(() => validate({ ...old, profile: { ...old.profile, goal: "lean", first: 5 } }));
+  assert.doesNotThrow(() => validate({ ...old, profile: { ...old.profile, goal: "lean", first: 5, cardio: "cycle", days: 4, level: "starter", height: 170.5, sex: "f", pack: "global" } }));
   assert.throws(() => validate({ ...old, profile: { ...old.profile, goal: "fly" } }));
+  assert.throws(() => validate({ ...old, profile: { ...old.profile, cardio: "golf" } }));
   assert.throws(() => validate({ ...old, profile: { ...old.profile, first: 7 } }));
 });

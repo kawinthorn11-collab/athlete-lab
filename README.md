@@ -1,6 +1,6 @@
 # ATHLETE LAB
 
-เว็บแอปภาษาไทยสำหรับฝึกเวท ฟื้นตัว และเตรียมตัวเล่นบาส ใช้ที่บ้านหรือศูนย์ฟิตเนสได้ ข้อมูลแต่ละเครื่องแยกกัน
+แผนฝึกเวท 12 สัปดาห์พร้อมกล้องนับครั้ง ทำงานในเครื่องและใช้ออฟไลน์ได้ มีภาษาอังกฤษและไทย หน้าเว็บขายอยู่ที่ `/` ตัวแอปอยู่ที่ `/app` (อังกฤษ) และ `/app-th` (ไทย) ใช้ได้โดยไม่ต้องมีบัญชี
 
 [เปิดเว็บผ่าน HTTPS](https://athletelab.dev/) · [ผลทดสอบและภาพหน้าจอ](CHECKPOINT.md) · [ภาพ 84 ท่า](qa/exercise-review.png) · [แอป iPhone สำหรับ Apple Health](ios/README.md) · [แนวทางต่อ](ROADMAP.md)
 
@@ -28,10 +28,10 @@
 
 ## ภาษาไทยและอังกฤษ
 
-- หน้าไทยคือ `index.html` หน้าอังกฤษคือ `en.html` ใช้ข้อมูลในเครื่องชุดเดียวกัน สลับด้วยปุ่ม EN / TH ด้านบน ผู้ใช้ใหม่ที่เบราว์เซอร์ไม่ได้ตั้งภาษาไทยจะเริ่มที่หน้าอังกฤษ
+- หน้าไทยคือ `/app-th` หน้าอังกฤษคือ `/app` ใช้ข้อมูลในเครื่องชุดเดียวกัน สลับด้วยปุ่ม EN / TH ด้านบน ที่อยู่เดิม `en.html` และ `th.html` ส่งต่อไปที่ใหม่ให้
 - เขียนแอปเป็นภาษาไทยที่เดียว `node build.mjs` แปลจาก `src/lang/en.json` ถ้ามีข้อความใหม่ที่ยังไม่แปล build จะหยุดและบอกข้อความนั้น `{0}` `{1}` คือค่าที่แทรก ย้ายตำแหน่งได้แต่ต้องอยู่ครบ
 - เลือกหน่วยน้ำหนักเป็นกิโลกรัมหรือปอนด์ได้ในหน้าตั้งค่าการฝึกและหน้าตั้งน้ำหนักอุปกรณ์ ผู้ใช้ใหม่หน้าอังกฤษที่เบราว์เซอร์ตั้งเป็น en-US เริ่มที่ปอนด์ ข้อมูลและไฟล์สำรองเก็บเป็นกิโลกรัมเสมอ
-- เมนูอาหารและราคาเป็นบาททั้งสองภาษา
+- หน้าอังกฤษเริ่มที่เมนูสากล หน้าไทยเริ่มที่เมนูไทย สลับได้ในหน้าอาหาร ราคาเป็นบาทแสดงเฉพาะเมนูไทย
 
 ## กล้องและสแกนอาหาร
 
@@ -56,7 +56,7 @@
 
 ## ข้อมูลและสิทธิ์
 
-- เก็บใน IndexedDB ชื่อ pete-athlete-lab-v1 เท่านั้น ไฟล์แอปสาธารณะถูกเก็บใน Cache Storage แยกจากบันทึก ถ้าเลือก **เชื่อม iPhone ด้วย Google** เว็บจะส่งชื่อท่า จำนวนครั้ง สถานะ และเวลาพักล่าสุดผ่าน Firebase และรับ BPM สดจากแอป iPhone ([รายละเอียด](ios/README.md)) ไม่มีระบบบัญชีสำหรับบันทึกอื่น โค้ดติดตาม หรือ API อัปโหลดข้อมูล GitHub ให้บริการไฟล์คงที่และอาจบันทึกข้อมูลการเข้าชมตามปกติ
+- เก็บใน IndexedDB ของเบราว์เซอร์ ชื่อภายในยังเป็น `pete-athlete-lab-v1` เพราะถ้าเปลี่ยน ข้อมูลของคนที่ใช้อยู่จะหาย ไฟล์แอปถูกเก็บใน Cache Storage แยกจากบันทึก ถ้าเปิดระบบบัญชีและผู้ใช้เข้าบัญชีพร้อมยินยอม โปรไฟล์ ประวัติฝึก คาร์ดิโอ อาหาร และน้ำหนักจะถูกคัดลอกไปที่บัญชีนั้น รูป ภาพจากกล้อง และไฟล์ชีพจรไม่ถูกส่ง
 - โดเมน GitHub Pages ของบัญชีเดียวกันใช้ origin ร่วมกัน โหมดปกติเก็บข้อมูลในเครื่องแบบไม่เข้ารหัส ตัวเลือกตั้งรหัสใช้ Web Crypto, PBKDF2-SHA256 และ AES-GCM รหัสอยู่ในความจำระหว่างใช้งาน ล็อกอีกครั้งด้วยเมนูข้อมูล ไม่สามารถกู้รหัสที่ลืมได้ การเข้ารหัสขณะเก็บไม่ปกป้องข้อมูลเมื่อปลดล็อกบนอุปกรณ์ที่ไม่ปลอดภัย
 - รูปที่เพิ่มเองในเมนูภาพส่วนตัวถูกย่อเป็น JPEG ในเครื่อง ไม่เกิน 12 รูป ภาพจากโหมดกล้องสควอตไม่เข้าคลังรูป ไม่มีการส่งเฟรมออกจากเครื่องหรือประเมินเปอร์เซ็นต์ไขมัน มุมสองมิติอาจคลาดเคลื่อน ใช้รายการตรวจเองได้
 - ไฟล์สำรอง JSON รวมรูปและบันทึกทั้งหมด ก่อนย้ายเครื่องให้ตั้งรหัสแล้วส่งออก ย้ายไฟล์ด้วยวิธีส่วนตัว ตั้งรหัสที่เครื่องรับหากต้องการเข้ารหัสในเครื่อง แล้วเลือกนำเข้า ยืนยันแทนที่หลังตรวจจำนวนรายการ ไม่มีการผสานอัตโนมัติ อย่าเก็บไฟล์ใน repo หรือพื้นที่สาธารณะ เลือกพื้นที่บนอุปกรณ์ถ้าไม่ต้องการซิงก์ผ่านคลาวด์
@@ -97,6 +97,8 @@ python3 -m http.server 5127 --bind 127.0.0.1 --directory .local/preview
 .venv/bin/python tests/upper_camera.py
 .venv/bin/python tests/rest_audio.py
 .venv/bin/python tests/health.py
+.venv/bin/python tests/site.py     # หน้าเว็บขาย /app ออฟไลน์ SEO และหัวข้อความปลอดภัย
+.venv/bin/python tests/cloud.py    # บัญชี การซื้อ และการซิงค์ ใช้ฐานข้อมูลจำลองในเครื่อง
 ios/check.sh
 ```
 
@@ -111,6 +113,29 @@ ffmpeg -v error -n -loop 1 -i .local/pose-reference.jpg -t 0.4 -vf 'scale=720:48
 .venv/bin/python tests/camera.py --reference
 ```
 
+## บัญชี Pro และการรับเงิน
+
+ค่าเริ่มต้นคือปิดทั้งหมด ถ้าไม่มีไฟล์ `.env` เว็บจะไม่มีบัญชี ไม่มีการเก็บเงิน และเปิดทุกฟีเจอร์ฟรี
+
+**Payments:** Lemon Squeezy [ไม่รับร้านใหม่แล้วและจะปิดวันที่ 31 มีนาคม 2027](https://www.lemonsqueezy.com/) โค้ดทำตามสเปกและทดสอบแล้ว แต่ต้องเลือกผู้ให้บริการรายอื่นก่อนเปิดขายจริง ส่วนที่ต้องเปลี่ยนคือ `supabase/functions/lemonsqueezy-webhook/handler.js` ลิงก์ชำระเงินใน `src/account.js` และชื่อผู้ให้บริการในหน้า landing, privacy, terms และ refund ตาราง `subscriptions` ใช้กับรายอื่นได้เลย
+
+| ค่า | ใส่ที่ไหน | ใช้ทำอะไร |
+|---|---|---|
+| `SUPABASE_URL`, `SUPABASE_ANON_KEY` | `.env` | เปิดระบบบัญชี ใช้คีย์ anon หรือ publishable เท่านั้น build จะหยุดถ้าเจอคีย์ลับ |
+| `LEMONSQUEEZY_CHECKOUT_MONTHLY`, `_YEARLY`, `_LIFETIME` | `.env` | ลิงก์ชำระเงิน ครบสามลิงก์จึงเปิดขายและแยก Free กับ Pro |
+| `LEMONSQUEEZY_PORTAL_URL` | `.env` | ปุ่ม Manage Billing |
+| `SITE_HOST` | `.env` | ชื่อผู้ให้บริการเว็บในนโยบายความเป็นส่วนตัว |
+| `LEMONSQUEEZY_WEBHOOK_SECRET`, `LEMONSQUEEZY_STORE_ID`, `LEMONSQUEEZY_VARIANT_MONTHLY`, `_YEARLY`, `_LIFETIME`, `SITE_ORIGIN` | `supabase secrets set` | ให้ webhook ตรวจลายเซ็นและรู้ว่าซื้อแผนใด ห้ามใส่ใน `.env` ของเว็บ |
+| `LEMONSQUEEZY_ALLOW_TEST` | `supabase secrets set` | `true` เฉพาะโปรเจกต์ทดสอบ |
+
+ขั้นตอนเปิดระบบบัญชี: สร้างโปรเจกต์ Supabase แล้วรัน `supabase db push` และ `supabase functions deploy` เปิดล็อกอิน Google และอีเมล ใส่ `{{ .Token }}` ในแม่แบบอีเมล "Magic link or OTP" และ "Confirm sign up" เพื่อให้มีรหัสสำหรับแอปที่ติดตั้งบนหน้าจอโฮม แล้วตั้งค่าใน `.env` และ build ใหม่
+
+กติกาความปลอดภัยอยู่ใน `supabase/migrations` แต่ละบัญชีอ่านและลบได้เฉพาะข้อมูลของตน เขียนได้เมื่อมี Pro และไม่มีทางเขียนตาราง `subscriptions` จากเบราว์เซอร์ ส่วนข้อจำกัดแบบฟรีในแอป เช่น กล้อง 3 เซ็ต อยู่ในเครื่องผู้ใช้ คนที่รู้เทคนิคข้ามได้
+
+## เผยแพร่บน Cloudflare Pages
+
+`docs/_headers` และ `docs/_redirects` พร้อมใช้ ตั้ง build command เป็น `npm run build` และ output เป็น `docs` ถ้าจะใช้กับ `athletelab.dev` ต้องย้าย nameserver ของโดเมนไปที่ Cloudflare GitHub Pages ไม่อ่านสองไฟล์นี้ แต่ทุกหน้ายังมีนโยบาย CSP ในตัวเอง
+
 ## เผยแพร่ GitHub Pages
 
 แก้ไฟล์ใน src แล้วใช้ npm run build เพื่อสร้าง docs พร้อมเวอร์ชัน service worker จากเนื้อหา ตรวจเฉพาะไฟล์ที่จะ commit และยืนยัน remote คือ kawinthorn11-collab/athlete-lab ใช้ branch main และ **Settings → Pages → Deploy from a branch → main → /docs** เปิด Enforce HTTPS ตรวจ [URL ปลายทาง](https://kawinthorn11-collab.github.io/athlete-lab/) และ asset หลัง Pages สร้างเสร็จ ใช้ LAB_URL ชี้ไปที่ URL นี้กับชุดทดสอบ browser, home, layout, voice, exercises, continuity และ camera ได้ ตรวจ SHA-256 เทียบไฟล์ที่เผยแพร่กับโฟลเดอร์ docs ด้วย `python3 tests/deployed.py` ปิดแท็บแอปเก่าทุกแท็บแล้วเปิดใหม่เพื่อรับเวอร์ชันที่ดาวน์โหลดไว้
@@ -121,8 +146,7 @@ ffmpeg -v error -n -loop 1 -i .local/pose-reference.jpg -t 0.4 -vf 'scale=720:48
 2. ยืนยันความเป็นเจ้าของโดเมนที่ GitHub → Settings → Pages → Add a domain ด้วย TXT record
 3. ใน repository ไปที่ Settings → Pages → Custom domain แล้วบันทึกโดเมน GitHub จะสร้าง `docs/CNAME` ให้ดึง commit นั้นลงเครื่องก่อน build ครั้งต่อไป ตัว build เก็บไฟล์นี้ไว้ให้
 4. ตั้ง DNS ที่ผู้ให้บริการโดเมน: `www` เป็น CNAME ไปที่ `kawinthorn11-collab.github.io` และโดเมนหลักเป็น A record ตาม [เอกสาร GitHub](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site)
-5. เพิ่มโดเมนใน Firebase → Authentication → Settings → Authorized domains ไม่เช่นนั้นล็อกอิน Google ไม่ได้
-6. เปิด Enforce HTTPS เพราะกล้องและโหมดออฟไลน์ต้องใช้ HTTPS แล้วรัน `python3 tests/deployed.py`
+5. เปิด Enforce HTTPS เพราะกล้องและโหมดออฟไลน์ต้องใช้ HTTPS แล้วรัน `python3 tests/deployed.py`
 
 ## แหล่งทรัพยากร
 

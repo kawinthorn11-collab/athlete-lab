@@ -1,77 +1,79 @@
-// Optional Google sign-in and live link. Loaded only after the user asks for it.
-import { initializeApp } from "firebase/app";
-import {
-  initializeAuth,
-  indexedDBLocalPersistence,
-  browserPopupRedirectResolver,
-  GoogleAuthProvider,
-  signInWithPopup,
-  onAuthStateChanged,
-  signOut,
-  deleteUser,
-} from "firebase/auth";
-import {
-  initializeFirestore,
-  memoryLocalCache,
-  doc,
-  setDoc,
-  deleteDoc,
-  onSnapshot,
-} from "firebase/firestore";
-import config from "./firebase-config.js";
+// Sign-in and the account's database. A separate file that the app opens only when accounts are switched on in config.js.
+import { GoTrueClient } from "@supabase/auth-js";
+import { supabaseUrl, supabaseKey } from "./config.js";
+import { attach, outbox, merge, agreed, tables, tableOf } from "./sync.js";
 
-const app = initializeApp(config);
-const auth = initializeAuth(app, {
-  persistence: indexedDBLocalPersistence,
-  popupRedirectResolver: browserPopupRedirectResolver,
-});
-// Heart rates are never cached on disk by the library.
-const store = initializeFirestore(app, { localCache: memoryLocalCache() });
-const parts = ["phone", "mac", "rest"];
-let uid = null,
-  stops = [];
-const place = (part) => doc(store, "users", uid, "live", part);
+const auth = new GoTrueClient({ url: supabaseUrl + "/auth/v1", headers: { apikey: supabaseKey }, storageKey: "athlete-lab-account", flowType: "pkce", detectSessionInUrl: true, autoRefreshToken: true, persistSession: true });
+const back = () => location.origin + location.pathname;
+/** Who is signed in, also without a connection. */
+export async function user() {
+  const { data } = await auth.getSession();
+  const u = data.session?.user;
+  return u ? { id: u.id, email: u.email } : null;
+}
+export const watch = (fn) => auth.onAuthStateChange((event) => void setTimeout(fn, 0, event));
+const ok = ({ error }) => {
+  if (error) throw error;
+};
+export const withGoogle = async () => ok(await auth.signInWithOAuth({ provider: "google", options: { redirectTo: back() } }));
+export const sendLink = async (email) => ok(await auth.signInWithOtp({ email, options: { emailRedirectTo: back() } }));
+// An app on the home screen cannot receive the link, which opens in the browser. The code from the same email works there.
+export const useCode = async (email, token) => ok(await auth.verifyOtp({ email, token, type: "email" }));
+export const signOut = async () => void (await auth.signOut({ scope: "local" }));
 
-export function connect({ user, data, fail }) {
-  onAuthStateChanged(auth, (who) => {
-    stops.forEach((stop) => stop());
-    uid = who?.uid ?? null;
-    stops = who
-      ? ["phone", "rest"].map((part) =>
-          onSnapshot(place(part), (s) => data(part, s.data() ?? null), fail),
-        )
-      : [];
-    user(who ? who.email : null);
-  });
+async function call(path, init = {}) {
+  const { data } = await auth.getSession();
+  if (!data.session) throw Error("signed out");
+  const r = await fetch(supabaseUrl + path, { ...init, headers: { apikey: supabaseKey, Authorization: "Bearer " + data.session.access_token, "Content-Type": "application/json", ...init.headers } });
+  if (!r.ok) throw Object.assign(Error("server " + r.status), { status: r.status });
+  return r;
 }
-export async function signIn() {
-  const google = new GoogleAuthProvider();
-  google.setCustomParameters({ prompt: "select_account" });
-  await signInWithPopup(auth, google);
-}
-export const send = (part, value) =>
-  uid ? setDoc(place(part), value) : Promise.resolve();
-export async function leave(wipe) {
-  const id = uid;
-  if (wipe && id) {
-    const gone = Promise.all(parts.map((part) => deleteDoc(place(part))));
-    uid = null; // Nothing may be written again behind the delete.
-    try {
-      // Offline, a delete would wait forever.
-      await Promise.race([gone, new Promise((_, no) => setTimeout(no, 10000, Error("offline")))]);
-    } catch (e) {
-      uid = id;
-      throw e;
+export const subscriptions = async () => (await call("/rest/v1/subscriptions?select=plan,status,renews_at,ends_at")).json();
+export const deleteAccount = async () => {
+  await call("/functions/v1/delete-account", { method: "POST" });
+  await signOut();
+};
+
+const page = 1000;
+async function pull(since) {
+  const found = [];
+  let newest = since;
+  for (const table of Object.keys(tables)) {
+    const own = table === "profiles", cols = own ? "data,updated_at" : "id,data,deleted,updated_at";
+    for (let from = 0; ; from += page) {
+      const q = `select=${cols}&order=updated_at${own ? "" : ",id"}&limit=${page}&offset=${from}` + (since ? "&updated_at=gt." + encodeURIComponent(since) : "");
+      const got = await (await call(`/rest/v1/${table}?${q}`)).json();
+      for (const row of got) {
+        found.push(own ? { id: "p:me", data: row.data, deleted: false } : row);
+        if (!newest || Date.parse(row.updated_at) > Date.parse(newest)) newest = row.updated_at;
+      }
+      if (got.length < page) break;
     }
   }
-  if (wipe && auth.currentUser)
-    try {
-      await deleteUser(auth.currentUser);
-      return true;
-    } catch {
-      // Google asks for a fresh sign-in before an account may be removed.
-      await signOut(auth);
-      return false;
+  // Look back two minutes next time: a change saved while this was reading could carry an earlier time. Seeing a row twice is harmless.
+  return { found, since: newest && new Date(Date.parse(newest) - 120000).toISOString() };
+}
+async function push(rows) {
+  for (const table of Object.keys(tables)) {
+    const mine = rows.filter((r) => tableOf(r.id) === table);
+    for (let i = 0; i < mine.length; i += 200) {
+      const part = mine.slice(i, i + 200);
+      await call("/rest/v1/" + table, { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify(table === "profiles" ? part.map(({ data }) => ({ data })) : part) });
     }
-  await signOut(auth);
+  }
+}
+/** One round: take in what changed elsewhere, then send what changed here. `db()` is read again after every wait. */
+export async function syncNow(db, id, keep) {
+  if (db().sync?.user !== id) attach(db(), id);
+  const { found, since } = await pull(db().sync.since);
+  const changed = merge(db(), found);
+  db().sync.since = since;
+  await keep();
+  const waiting = outbox(db());
+  if (waiting.length) {
+    await push(waiting);
+    agreed(db(), waiting);
+    await keep();
+  }
+  return changed;
 }

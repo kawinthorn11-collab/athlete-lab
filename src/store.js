@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { exercises, series, dose, goals } from "./training.js";
-import { food } from "./food.js";
+import { exercises, series, dose, goals, sports } from "./training.js";
+import { food, extras } from "./food.js";
 const obj = z.strictObject,
   num = (lo, hi) => z.number().min(lo).max(hi),
   int = (lo, hi) => num(lo, hi).int();
@@ -20,6 +20,7 @@ const set = obj({
   kg: num(0, 500),
   rir: int(0, 10).nullable(),
   checked: z.boolean().optional(),
+  flag: z.literal(true).optional(),
   counted: z.boolean().optional(),
   at: timestamp.optional(),
   form: measure.optional(),
@@ -38,12 +39,13 @@ const session = {
   week,
   kind: work,
   easy: z.boolean(),
+  starter: z.literal(true).optional(),
   list: z.array(move).min(1).max(5),
   sets: z.array(set).max(15),
 };
 function validSession(s) {
   if(s.list.length!==(s.kind==="Q"?1:5)||("index" in s&&s.index>=s.list.length))return false;
-  const limit = dose(s.week, s.easy).sets;
+  const limit = dose(s.week, s.easy, s.starter).sets;
   const counts = [0, 0, 0, 0, 0];
   let previous = -1;
   for (const set of s.sets) {
@@ -78,7 +80,8 @@ const active = obj({
   restEnd: ms.nullable(),
   warnedAt: ms.nullable().optional(),
   measurement: measure.optional(),
-  formOK:z.boolean().optional(),
+  formOK:z.boolean().optional(), // From before sets were logged in one tap.
+  flag:z.boolean().optional(),
   draft: z.array(z.string().regex(/^\d{0,4}(?:\.\d{0,2})?$/)).length(3),
 }).refine(validSession);
 const check = obj({
@@ -93,7 +96,7 @@ const cardio = {
   place,
   week: week.optional(),
   start: timestamp,
-  kind: z.enum(["C", "W"]),
+  kind: z.enum(["C", "W", "N", "Y", "M"]),
 };
 const bpm = int(20, 260);
 export const hr = obj({
@@ -136,9 +139,16 @@ const health = {
     )
     .max(5000),
 };
-const schema = obj({
-  version: z.literal("athlete-lab-1"),
-  profile: obj({
+const meal = z.union([
+  obj({ key: z.string().regex(/^[0-9a-f-]{36}$/).optional(), date,boost:int(0,extras.length-1),portions:num(.25,2) }),
+  obj({ key: z.string().regex(/^[0-9a-f-]{36}$/).optional(), date,labelKcal:int(1,5000),labelProtein:num(0,400)}).refine(x=>x.labelProtein*4<=x.labelKcal+5),
+  obj({ key: z.string().regex(/^[0-9a-f-]{36}$/).optional(), date, id: int(0, food.length - 1), portions:num(.1,5).optional(),extraOil:num(0,10).optional(), extraRice:int(0,500).optional(), extraEgg:int(0,6).optional(),extraMilk:int(0,1000).optional() })]);
+const logged = obj({ ...session, end: timestamp, elapsed: ms }).refine(validSession),
+  walked = obj({ ...cardio, elapsed: ms, end: timestamp }),
+  weighed = obj({date,kg:num(20,400)});
+// What sync.js may put into a log that came from the account. A row this version does not understand is left alone.
+export const rows = { s: logged, c: walked, m: meal, d: obj({ date }), w: weighed, k: check };
+const person = obj({
     place,
     gear,
     anchor: date.refine((x) => new Date(x + "T12:00").getDay() === 1),
@@ -149,6 +159,12 @@ const schema = obj({
     onboard: z.boolean(),
     goal: z.enum(Object.keys(goals)).optional(),
     first: int(0, 6).optional(),
+    cardio: z.enum(Object.keys(sports)).optional(),
+    days: z.union([z.literal(3), z.literal(4)]).optional(),
+    level: z.enum(["starter", "standard"]).optional(),
+    height: num(100, 250).optional(),
+    sex: z.enum(["f", "m"]).optional(),
+    pack: z.enum(["global", "thai"]).optional(),
     barMass:num(.01,100).optional(),
     plateStep:num(.01,50).optional(),
     dumbStep:num(.01,50).optional(),
@@ -157,7 +173,11 @@ const schema = obj({
     surplus: z.union([z.literal(5),z.literal(10),z.literal(15)]).optional(),
     adult: z.boolean().optional(),
     unit: z.enum(["kg","lb"]).optional(),
-  }),
+  });
+export const personRow = person;
+const schema = obj({
+  version: z.literal("athlete-lab-1"),
+  profile: person,
   voice: obj({
     name: z.string().max(300),
     rate: num(0.5, 1.5),
@@ -166,25 +186,19 @@ const schema = obj({
     repTone: z.boolean().optional(),
   }),
   active: active.nullable(),
-  log: z
-    .array(
-      obj({ ...session, end: timestamp, elapsed: ms }).refine(validSession),
-    )
-    .max(10000),
+  log: z.array(logged).max(10000),
   timer: obj({ ...cardio, ...clock }).nullable(),
-  cardio: z.array(obj({ ...cardio, elapsed: ms, end: timestamp })).max(10000),
+  cardio: z.array(walked).max(10000),
   pulse: z
     .array(hr)
     .max(100000)
     .refine((xs) => xs.every((x, i) => !i || x.at > xs[i - 1].at)),
   health: obj(health).optional(),
   checks: z.array(check).max(10000),
-  weights:z.array(obj({date,kg:num(20,400)})).max(10000).optional(),
+  weights:z.array(weighed).max(10000).optional(),
   completeDays:z.array(date).max(10000).optional(),
-  meals: z.array(z.union([
-    obj({ date,boost:int(0,6),portions:num(.25,2) }),
-    obj({date,labelKcal:int(1,5000),labelProtein:num(0,400)}).refine(x=>x.labelProtein*4<=x.labelKcal+5),
-    obj({ date, id: int(0, food.length - 1), portions:num(.1,5).optional(),extraOil:num(0,10).optional(), extraRice:int(0,500).optional(), extraEgg:int(0,6).optional(),extraMilk:int(0,1000).optional() })])).max(50000),
+  meals: z.array(meal).max(50000),
+  sync: obj({ user: z.uuid(), since: z.string().max(40), seen: z.record(z.string().max(48), z.string().max(24)) }).optional(),
   photos: z
     .array(
       obj({
@@ -218,12 +232,14 @@ export function fresh() {
     profile: {
       place: "gym",
       gear: ["db", "bar", "pull"],
-      anchor: shift(today, 1 - weekday),
+      anchor: shift(today, -((weekday + 6) % 7)),
       age: null,
       kg: null,
       split: false,
       easy: false,
       onboard: false,
+      cardio: "walk",
+      bulk: false,
     },
     voice: { name: "studio-us", rate: 1, muted: true },
     active: null,
@@ -258,7 +274,7 @@ export function parseHR(text) {
     throw Error("range");
   return samples;
 }
-// Written by the iPhone app in ios/. The file is read here and never uploaded.
+// A health export as JSON. The file is read here and never uploaded.
 const healthFile = obj({
   format: z.literal("athlete-lab-health-1"),
   ...health,

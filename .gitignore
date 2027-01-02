@@ -32,3 +32,4 @@ ios/App/GoogleService-Info.plist
 !assets/share-*.jpg
 !docs/share-*.jpg
 .wrangler/
+!.env.example

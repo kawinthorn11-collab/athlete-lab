@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#101211" />
+    <meta name="referrer" content="no-referrer" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'" />
+    <title>Athlete Lab: 12-Week Strength Plan & On-Device AI Rep Counter</title>
+    <meta name="description" content="A 12-week strength plan with a camera that counts your reps on your own device. Works offline at the gym. No video is uploaded. Start Week 1 free, no card required." />
+    <link rel="canonical" href="https://athletelab.dev/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Athlete Lab" />
+    <meta property="og:title" content="12-Week Strength & On-Device AI Rep Counter" />
+    <meta property="og:description" content="100% private, works offline. Your camera counts reps on your own device. Start Week 1 free, no card required." />
+    <meta property="og:url" content="https://athletelab.dev/" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:image" content="https://athletelab.dev/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="An athlete in a deep squat with the joints the camera follows drawn on top" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="12-Week Strength & On-Device AI Rep Counter" />
+    <meta name="twitter:description" content="100% private, works offline. Start Week 1 free, no card required." />
+    <meta name="twitter:image" content="https://athletelab.dev/og-image.png" />
+    <link rel="manifest" href="./app.webmanifest" />
+    <link rel="apple-touch-icon" href="./icon-180.png" />
+    <link rel="icon" href="./icon-192.png" />
+    <link rel="preload" href="./anton.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="./landing.css" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="wrap">
+      <a class="brand" href="./" aria-label="Athlete Lab home"><svg aria-hidden="true" viewBox="0 0 44 32" fill="currentColor"><path d="M0 30 14 2h10L10 30zm15 0L29 2h10L25 30zm15 0 9-18 5 10-4 8z" /></svg>ATHLETE LAB</a>
+      <nav aria-label="Main">
+        <a href="#features">Features</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a>
+      </nav>
+      <a class="button small" id="start" data-app href="__APP__">Start free</a>
+      <a class="button small" id="open" href="__APP__" hidden>Open App</a>
+    </header>
+    <main id="main">
+      <section class="hero">
+        <img class="athlete" src="./welcome.webp" width="1536" height="1024" alt="An athlete in a deep goblet squat with tracking lines drawn over the shoulders, hips, knees and ankles" fetchpriority="high" />
+        <div class="wrap">
+          <h1>12-Week Strength & On-Device AI Rep Counter <span>100% Private, Works Offline</span></h1>
+          <p>Follow the plan, prop up your phone, and lift. The camera counts your reps, and the video never leaves your device.</p>
+          <div class="actions">
+            <a class="button" href="__APP__">Start Week 1 Free (No Card Required)</a>
+            <a class="button quiet" href="#pricing">View Pricing</a>
+          </div>
+        </div>
+      </section>
+
+      <section class="wrap pillars" id="features" aria-label="What you get">
+        <div><svg class="icon" aria-hidden="true"><use href="#i-scan-line" /></svg><h2>On-Device AI Vision</h2><p>Automatic counting for 24 moves. Zero cloud uploads: frames are read on your device and thrown away.</p></div>
+        <div><svg class="icon" aria-hidden="true"><use href="#i-dumbbell" /></svg><h2>Offline-First Gym PWA</h2><p>Install it from the browser. Your plan, timer and log keep working in a basement with no signal.</p></div>
+        <div><svg class="icon" aria-hidden="true"><use href="#i-volume-2" /></svg><h2>84 Guided Moves + Voice Coach</h2><p>See the start and finish of every move and hear the cues in English while your hands are busy.</p></div>
+        <div><svg class="icon" aria-hidden="true"><use href="#i-utensils" /></svg><h2>Macro-First Nutrition</h2><p>Daily calorie and protein targets for a bulk, a cut or maintenance, with 28 high-protein meals.</p></div>
+      </section>
+
+      <section class="wrap show camera">
+        <figure><img src="./landing/camera.webp" width="1280" height="800" loading="lazy" alt="Camera view of a squat with the tracked joints drawn over the lifter" /><figcaption>Tracking lines from the app over a demonstration clip made with AI.</figcaption></figure>
+        <div><h2>Stop counting. Start lifting.</h2><p>Put your phone where it can see you from head to feet. Lines follow your joints, and each full rep is counted. You check the number before it goes in your log.</p><p>It counts reps and watches range. It does not diagnose your form, and busy rooms can confuse it.</p></div>
+      </section>
+
+      <section class="wrap show phones">
+        <div><h2>One tap between you and the rest timer</h2><p>Reps, weight and effort are filled in from last time. Nudge them with a thumb, log the set, and the rest clock starts. Pounds or kilograms, whichever your gym uses.</p><p>Machine taken? Swap the move for one that fits the equipment in front of you.</p></div>
+        <div class="pair"><img src="./landing/set.webp" width="780" height="1688" loading="lazy" alt="Workout screen: goblet squat, set 1 of 3, with large plus and minus buttons for reps, weight and effort" /><img src="./landing/swap.webp" width="780" height="1688" loading="lazy" alt="Swap exercise screen listing alternatives by dumbbell, bodyweight and barbell" /></div>
+      </section>
+
+      <section class="wrap show phones flip">
+        <div class="pair"><img src="./landing/food.webp" width="780" height="1688" loading="lazy" alt="Food screen with today's calories and protein measured against the daily target" /><img src="./landing/home.webp" width="780" height="1688" loading="lazy" alt="Home screen showing week 1, today's full body workout and a start button" /></div>
+        <div><h2>A plan that fits your week</h2><p>Train three or four days, at the gym or at home. Pick walking, running, basketball, cycling or mobility for the days in between.</p><p>Food targets are estimates from your own details. Snap a meal for a rough calorie range, or copy the numbers from a label.</p></div>
+      </section>
+
+      <section class="wrap pricing" id="pricing">
+        <h2>Pricing</h2>
+        <p class="lead" data-soon>Pro is not on sale yet. Until it opens, every feature is free and there is nothing to buy. These are the prices it will launch with.</p>
+        <p class="lead" data-selling hidden>Start free. Upgrade inside the app when you want all 12 weeks.</p>
+        <div class="plans">
+          <div class="plan">
+            <h3>Free</h3><p class="price">$0</p>
+            <ul><li>All of Week 1</li><li>Core move library and set logging</li><li>3 AI camera sets</li><li>3 meal or photo scans a week</li><li>1-day meal preview</li><li>Export your data as a file</li></ul>
+            <a class="button quiet" href="__APP__">Start Week 1 Free</a>
+          </div>
+          <div class="plan pro">
+            <h3>Pro</h3>
+            <dl>
+              <div><dt>Monthly</dt><dd>$9.99<small>/mo</small></dd></div>
+              <div><dt>Yearly <em>Save 50%</em></dt><dd>$59<small>/yr</small></dd></div>
+              <div><dt>Lifetime <em>Launch offer</em></dt><dd>$119<small> once</small></dd></div>
+            </dl>
+            <ul><li>All 12 weeks</li><li>All 84 moves and quick swaps</li><li>Unlimited camera sets and meal scans</li><li>7-day meal plans, Global and Thai</li><li>Cloud Sync between devices</li><li>12-week progress charts</li></ul>
+            <a class="button" href="__APP__#pro" data-selling hidden>Upgrade in the app</a>
+            <p class="soon" data-soon>Opening soon</p>
+          </div>
+        </div>
+        <p class="promise"><strong>14-day money-back guarantee.</strong> Not for you? Email us within 14 days of buying and get a full refund. <a href="./refund.html">Refund policy</a></p>
+      </section>
+
+      <section class="wrap faq" id="faq">
+        <h2>Questions</h2>
+        <details><summary>Does my camera video go anywhere?</summary><p>No. The model runs on your device, no video is recorded, and no photos or videos are uploaded. That does not change if you later turn on Cloud Sync, which covers your log and never your photos.</p></details>
+        <details><summary>Does it really work without internet?</summary><p>Yes. Open the app once while you are online and it is stored on your device. The camera counter is a separate 23 MB download the first time you use it, then it works offline too.</p></details>
+        <details><summary>How do I install it on iPhone or iPad?</summary><p>Open the app in Safari, tap Share, then Add to Home Screen. Start it from the new icon.</p></details>
+        <details><summary>How do I install it on Android?</summary><p>Open the app in Chrome, open the menu, and tap Add to Home screen or Install app.</p></details>
+        <details><summary>How do billing and cancellation work?</summary><p>Payments will be handled by Lemon Squeezy, which sells Pro on our behalf and sends the receipt. Plans renew until you cancel. Cancel in the app under Manage Billing and you keep Pro until the end of the period you paid for. Lifetime is a single payment.</p></details>
+        <details><summary>I'm new to lifting. Is this for me?</summary><p>Yes. Choose Starter for one or two sets per move. If you have a heart condition, an injury, are pregnant, or have not trained in a long time, talk to a doctor first. Stop if something hurts.</p></details>
+      </section>
+
+      <section class="close">
+        <div class="wrap"><h2>Week 1 starts when you do</h2><a class="button" href="__APP__">Start Week 1 Free (No Card Required)</a></div>
+      </section>
+    </main>
+    <footer class="wrap">© 2027 Athlete Lab <a href="./privacy.html">Privacy</a> <a href="./terms.html">Terms</a> <a href="./refund.html">Refund</a> <a href="mailto:support@athletelab.dev">Support</a></footer>
+    <svg width="0" height="0" aria-hidden="true" class="sprite">__ICONS__</svg>
+    <script type="module" src="./landing.js"></script>
+  </body>
+</html>

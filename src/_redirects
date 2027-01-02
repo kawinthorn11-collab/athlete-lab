@@ -1,0 +1,5 @@
+# Cloudflare Pages already answers app.html at /app. These keep the addresses used before the app moved there.
+/en /app 301
+/th /app-th 301
+/home / 301
+/login /app 302

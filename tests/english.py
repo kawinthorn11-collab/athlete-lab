@@ -1,7 +1,7 @@
 """The English page: first visit, every screen without Thai, shared data, switching back and offline use."""
 import re, sys
 from pathlib import Path
-from helpers import known
+from helpers import EN, TH, known
 from playwright.sync_api import sync_playwright
 
 base = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:5127/athlete-lab/"
@@ -29,7 +29,7 @@ with sync_playwright() as p:
             g.locator(f'{inside}[data-do="{action}"]:visible').first.click()
         def shut():
             if g.locator("dialog[open]").count(): g.keyboard.press("Escape")
-        known(g); g.goto(base); g.wait_for_url("**/en.html"); g.wait_for_selector("nav button")
+        known(g); g.goto(base + EN); g.wait_for_selector("nav button")
         assert g.evaluate("document.documentElement.lang") == "en"
         for n, name in enumerate(("home", "program", "moves", "food", "stats")):
             do(f"nav:{n}"); clean(name)
@@ -41,18 +41,22 @@ with sync_playwright() as p:
         for action in ("scan", "swap", "skip", "finish"):
             if g.locator(f'[data-do="{action}"]:visible').count():
                 do(action); clean("in " + action); g.keyboard.press("Escape")
-        g.fill("#reps", "9"); g.fill("#kg", "12"); g.fill("#rir", "3"); g.locator("#setForm .primary").click()
+        g.fill("#reps", "9"); g.fill("#kg", "12"); g.fill("#rir", "3"); g.locator("[form=setForm]").click()
         g.wait_for_selector('[data-do="next"]'); clean("rest")
         do("editSet:0"); clean("edit", False); g.keyboard.press("Escape")
         do("next"); do("finish"); clean("finish", False)
         do("complete"); clean("done"); shut()
         do("nav:4"); do("cardio:W"); clean("walk"); g.wait_for_timeout(1000); do("stopCardio"); clean("walk done", False); shut()
-        do("nav:3"); do("menu:0"); g.locator(".dish summary").first.click()
+        do("nav:3"); assert "฿" not in g.inner_text("main"); do("menu:0"); g.locator(".dish summary").first.click()
         g.locator('[data-do^="eat:"]:visible').first.click(); clean("eaten"); shut()
         do("nav:4"); g.evaluate("document.querySelectorAll('details').forEach(d => d.open = true)"); clean("stats-data")
         assert "Full Body" in g.inner_text("main")
+        do("nav:3"); do("foodTab:1"); g.evaluate("document.querySelectorAll('details').forEach(d => d.open = true)"); clean("meals", False)
+        assert g.locator(".dish").count() == 28 and "฿" not in g.inner_text("main")
+        do("cuisine:thai"); g.evaluate("document.querySelectorAll('details').forEach(d => d.open = true)"); clean("thai pack", False); assert g.locator(".dish").count() == 28
+        do("cuisine:global"); do("foodTab:0")
         # Every dialog the pages offer, except those that leave the page or start something.
-        skip = re.compile(r"^(nav|lang|start|begin|update|syncIn|syncOut|syncWipe|erase|foodTab|meal|timer|uneat)")
+        skip = re.compile(r"^(nav|lang|start|begin|update|syncIn|syncOut|syncWipe|erase|foodTab|cuisine|aim|skipSetup|meal|timer|uneat)")
         opened = set()
         for n in range(5):
             do(f"nav:{n}")
@@ -68,20 +72,21 @@ with sync_playwright() as p:
                 do(f"nav:{n}")
         print(engine, "dialogs", len(opened), flush=True)
         # The log is one and the same in both languages.
-        do("lang"); g.wait_for_url(re.compile(r"/athlete-lab/$|/$")); g.wait_for_selector("nav button")
+        do("lang"); g.wait_for_url("**/app-th.html"); g.wait_for_selector("nav button")
         assert g.evaluate("document.documentElement.lang") == "th" and thai.search(g.inner_text("nav"))
-        g.reload(); g.wait_for_selector("nav button"); assert not g.url.endswith("en.html")
-        do("lang"); g.wait_for_url("**/en.html"); g.wait_for_selector("nav button")
-        known(g); g.goto(base); g.wait_for_url("**/en.html")
+        g.reload(); g.wait_for_selector("nav button"); assert g.url.endswith(TH)
+        g.goto(base + EN); g.wait_for_url("**/app-th.html"); g.wait_for_selector("nav button")  # The choice is remembered.
+        do("lang"); g.wait_for_url("**/app.html"); g.wait_for_selector("nav button")
         if engine == "chromium":
             g.evaluate("navigator.serviceWorker.ready"); g.reload(); g.wait_for_selector("nav button")
             c.set_offline(True)
-            for path in ("en.html", "en"):
+            for path in ("app.html", "app"):
                 known(g); g.goto(base + path); g.wait_for_selector("nav button"); clean("offline", False)
             c.set_offline(False)
         assert not errors, errors
         b.close()
-        # A Thai reader stays on the Thai page.
-        b = getattr(p, engine).launch(); g = b.new_page(locale="th-TH"); known(g); g.goto(base); g.wait_for_selector("nav button")
+        # English is the default everywhere. A Thai link opens in Thai.
+        b = getattr(p, engine).launch(); g = b.new_page(locale="th-TH"); known(g); g.goto(base + EN); g.wait_for_selector("nav button")
+        assert g.evaluate("document.documentElement.lang") == "en"; g.goto(base + TH); g.wait_for_selector("nav button")
         assert g.evaluate("document.documentElement.lang") == "th"
         b.close(); print("PASS", engine, flush=True)

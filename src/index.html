@@ -10,11 +10,11 @@
     <meta name="referrer" content="no-referrer" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' https://apis.google.com; frame-src https://athlete-lab-70987.firebaseapp.com; style-src 'self' 'unsafe-inline'; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; font-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'"
+      content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'"
     />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Athlete Lab" />
-    <link rel="manifest" href="./app.webmanifest" />
+    <link rel="manifest" href="./app.th.webmanifest" />
     <link rel="apple-touch-icon" href="./icon-180.png" />
     <link rel="icon" href="./icon-192.png" />
     <link
@@ -26,19 +26,23 @@
     />
     <link rel="stylesheet" href="./style.css" />
     <meta name="description" content="สมุดฝึกส่วนตัว 12 สัปดาห์ ที่บ้านหรือฟิตเนส มีคลิปท่าและเสียงโค้ช ใช้ออฟไลน์ได้" />
-    <link rel="alternate" hreflang="th" href="https://athletelab.dev/" />
-    <link rel="alternate" hreflang="en" href="https://athletelab.dev/en.html" />
+    <link rel="alternate" hreflang="th" href="https://athletelab.dev/app-th" />
+    <link rel="alternate" hreflang="en" href="https://athletelab.dev/app" />
+    <link rel="alternate" hreflang="x-default" href="https://athletelab.dev/app" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Athlete Lab" />
     <meta property="og:title" content="เลิกนับ แล้วเริ่มยก · Athlete Lab" />
     <meta property="og:description" content="กล้องช่วยนับครั้ง 24 ท่า คลังท่า 84 ท่า แผนฝึก 12 สัปดาห์ และเสียงโค้ช ประวัติฝึกอยู่ในเครื่องคุณ" />
-    <meta property="og:url" content="https://athletelab.dev/" />
+    <meta property="og:url" content="https://athletelab.dev/app-th" />
     <meta property="og:locale" content="th_TH" />
     <meta property="og:image" content="https://athletelab.dev/share-th.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="นักกีฬาวิ่งในสตูดิโอมืด พร้อมข้อความเลิกนับ แล้วเริ่มยก" />
+    <meta name="twitter:image" content="https://athletelab.dev/share-th.jpg" />
+    <link rel="canonical" href="https://athletelab.dev/app-th" />
     <meta name="twitter:card" content="summary_large_image" />
-    <title>Athlete Lab</title>
+    <title>Athlete Lab · แอปฝึก</title>
   </head>
   <body>
     <svg width="0" height="0" aria-hidden="true" style="position: absolute">
@@ -63,16 +67,14 @@
         </div>
       </header>
       <div id="danger" role="alert"></div>
-      <div id="update" class="wrap" hidden>
-        <button type="button" data-do="update" class="primary wide">มีรุ่นใหม่ · กดเพื่ออัปเดต</button>
-      </div>
       <main id="main" class="wrap" tabindex="-1">
         <p>กำลังเปิดสมุดฝึกในเครื่อง…</p>
       </main>
-      <footer class="wrap credit">by <b>easymoneyawmsniper</b> · Kawinthorn<br><a href="./privacy.html">ความเป็นส่วนตัว · Privacy</a><a href="./terms.html">เงื่อนไขและความปลอดภัย · Terms</a></footer>
+      <footer class="wrap credit">© 2027 Athlete Lab<a href="./privacy.html">Privacy</a><a href="./terms.html">Terms</a><a href="./refund.html">Refund</a><a href="mailto:support@athletelab.dev">Support</a></footer>
     </div>
     <nav aria-label="เมนูหลัก"></nav>
     <dialog aria-labelledby="dialogTitle"></dialog>
+    <div id="update" role="status" hidden><button type="button" data-do="update">มีรุ่นใหม่ · อัปเดต</button><button type="button" data-do="updateLater" aria-label="ปิด"><svg class="icon" aria-hidden="true"><use href="#i-x" /></svg></button></div>
     <div id="notice" role="status"></div>
     <script type="module" src="./app.js"></script>
   </body>

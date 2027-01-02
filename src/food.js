@@ -1,3 +1,4 @@
+import { globalMeals, globalExtras } from "./global-food.js";
 // Estimated cooked portions, not restaurant nutrition claims.
 // [dish, ingredients, total protein, budget range THB, cheaper alternative]
 export const food = [
@@ -186,6 +187,14 @@ export const food = [
     "ปั้นข้าวเหนียวกับไก่ย่างที่บ้าน",
   ],
 ];
+// Saved meals point at their place in this list: the 28 Thai dishes stay first, the global ones follow.
+export const thaiCount = food.length;
+food.push(...globalMeals.map(([, dish, portion, protein, swap]) => [dish, portion, protein, null, swap]));
+export const packIds = (pack) => food.map((_, i) => i).filter((i) => i >= thaiCount === (pack === "global"));
+export const mealKind = (i) => globalMeals[i - thaiCount]?.[0];
+// What a photo of each family could be in the global library.
+const families = { porridge: ["oats", "soup"], oats: ["oats", "dairy"], rice: ["rice"], egg: ["egg"], fish: ["fish"], broth: ["soup"], bread: ["bread"], fruit: ["fruit", "shake"] };
+export const mealsLike = (family) => packIds("global").filter((i) => families[family]?.includes(mealKind(i)));
 export const slots = [
   "ก่อนฝึก / ของว่างเช้า",
   "หลังฝึก / เช้า",
@@ -200,13 +209,15 @@ export const menus = Array.from({ length: 7 }, (_, d) => [
   14 + d,
   24 + (d % 4),
 ]);
+export const menusOf = (pack) => menus.map((day) => day.map((i) => i + (pack === "global" ? thaiCount : 0)));
+export const extraOf = (pack, day) => day + (pack === "global" ? 7 : 0);
 export function totals(list) {
   let protein = 0,
     min = 0,
     max = 0;
   for (const i of list) {
     const [, , g, cost] = food[i],
-      [a, b] = cost.split("–").map(Number);
+      [a, b] = cost ? cost.split("–").map(Number) : [0, 0];
     protein += g;
     min += a;
     max += b;
@@ -246,6 +257,7 @@ export const kcal=[
  [440,620],[380,540],[410,610],[450,660],[480,670],[430,610],[510,710],
  [140,240],[140,250],[130,200],[150,240],[230,340],[170,250],[240,380]
 ];
+kcal.push(...globalMeals.map(([,,,,,lo,hi])=>[lo,hi]));
 export function mealValue({id,portions=1,extraOil=0,extraRice=0,extraEgg=0,extraMilk=0,boost,labelKcal,labelProtein}){
  if(boost!=null){
   const [,,,lo,hi,g]=extras[boost];
@@ -270,13 +282,15 @@ export const extras=[
  ["ข้าวเพิ่ม ข้าวโพด และถั่ว","ข้าวสวยสุกเพิ่ม 150 ก. ข้าวโพดต้มเป็นเมล็ด 150 ก. ถั่วลิสงอบ 20 ก.","เปลี่ยนข้าวโพดเป็นมันนึ่งตามฤดู",420,500,14,18,35],
  ["นมปั่นกล้วยเนยถั่ว","นมจืด 250 มล. กล้วยหอมสุก 1 ลูก เนยถั่ว 20 ก. ข้าวโอ๊ตแห้ง 30 ก.","ใช้ถั่วบดเองและนมกล่องที่มีโปรโมชัน",440,525,18,28,55],
 ];
+extras.push(...globalExtras.map(x=>[...x,0,0]));
 export const mealName=m=>m.boost!=null?extras[m.boost][0]:m.labelKcal!=null?"มื้อจากฉลาก / ที่ทราบค่า":food[m.id][0];
-export function planned(day,bulk){
- const menu=menus[day],sum=totals(menu);
+export function planned(day,bulk,pack="thai"){
+ const menu=menusOf(pack)[day],sum=totals(menu);
  const items=menu.map(id=>({id}));
  if(bulk){
-   items.push({boost:day});
-   sum.min+=extras[day][6];sum.max+=extras[day][7]
+   const boost=extraOf(pack,day);
+   items.push({boost});
+   sum.min+=extras[boost][6];sum.max+=extras[boost][7]
  }
  return {...sum,...consumedToday(items)}
 }

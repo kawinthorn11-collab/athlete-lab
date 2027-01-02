@@ -138,7 +138,7 @@ test('previous results must satisfy safety checks twice before a modest load cha
  assert.match(weightNote("curl",4.5),/รวม 9/)
  assert.match(weightNote("barcurl",5,8),/ต่ำกว่า/)
  assert.equal(loadType("air"),"body")
- const session={week:1,easy:false,sets:Array.from({length:2},()=>({id:'floor',kg:5,reps:10,rir:4,checked:true}))}
+ const session={week:1,easy:false,sets:Array.from({length:3},()=>({id:'floor',kg:5,reps:10,rir:4,checked:true}))}
  assert.equal(loadAdvice("floor",[],1,false,.5).next,undefined)
  assert.equal(loadAdvice("floor",[session],1,false,.5).next,undefined)
  const list=[session,structuredClone(session)]
@@ -168,7 +168,7 @@ test('food bounds and legacy backups, no stored photo input in meals',()=>{
  assert.equal(after.protein,29.4);
  assert.equal(consumedToday([{id:7},{id:7,portions:.5}]).protein,61.5)
  d.meals=[{id:7,date:'2026-01-01'}];assert.ok(validate(d))
- for(const value of [{portions:0},{extraOil:-1},{id:28},{photo:'data:image'},{extraRice:999},{extraEgg:8}]){
+ for(const value of [{portions:0},{extraOil:-1},{id:56},{photo:'data:image'},{extraRice:999},{extraEgg:8}]){
     d.meals[0]={id:7,date:'2026-01-01',...value};assert.throws(()=>validate(d))
  }
 })

@@ -33,8 +33,8 @@ export function weightNote(id,kg,bar){
  if(type==="pair")return load(kg)+"/มือ × 2 = รวม "+load(kg*2);
  return load(kg)+" × 1 ลูก"+(type==="side"?" · ทำซ้ายและขวา":"");
 }
-export function loadAdvice(id,log,week,easy,delta){
- const type=loadType(id), plan=dose(week,easy);
+export function loadAdvice(id,log,week,easy,delta,starter){
+ const type=loadType(id), plan=dose(week,easy,starter);
  const history=log.filter(s=>s.sets.some(v=>v.id===id)).slice(-2);
  const previous=history.at(-1)?.sets.filter(v=>v.id===id).at(-1);
  const kg=previous?.kg
@@ -47,13 +47,13 @@ export function loadAdvice(id,log,week,easy,delta){
  if(previous.reps<min||(previous.rir!=null&&previous.rir<plan.rir))return hold("ครั้งก่อนต่ำกว่าเป้าหรือเหลือแรงน้อย ลองลดน้ำหนักหนึ่งขั้นถ้ายังล้า และตรวจท่า");
  const twice=history.length===2&&history.every(s=>{
    const sets=s.sets.filter(v=>v.id===id);
-   return !s.easy&&s.week%4!==0&&sets.length>=Math.max(plan.sets,dose(s.week,s.easy).sets)&&sets.every(v=>Math.abs(v.kg-kg)<.005&&v.reps>=max&&v.rir!=null&&v.rir>=plan.rir+1&&v.checked===true)
+   return !s.easy&&s.week%4!==0&&sets.length>=Math.max(plan.sets,dose(s.week,s.easy,s.starter).sets)&&sets.every(v=>Math.abs(v.kg-kg)<.005&&v.reps>=max&&v.rir!=null&&v.rir>=plan.rir+1&&v.checked===true)
  })
  if(!twice)return hold("ถ้าทำได้สบาย ใช้น้ำหนักเดิมแล้วค่อยเพิ่มจำนวนครั้งจนถึง "+max+" ครั้ง รักษาฟอร์มและเหลือแรง "+plan.rir+" ครั้ง");
  if(!delta||delta>kg*.1+1e-6)return hold("ครบเป้าสองครั้งฝึกแล้ว เพิ่มได้เมื่อมีขั้นเล็กพอ ไม่เกิน "+load(kg*.1)+" ถ้ายังไม่มีก็ใช้เดิม");
  const next=toKg(shown(kg+delta))
  if(next>500||next<=kg||next>kg*1.1+.005)return hold("ใช้เดิมก่อน เลือกขั้นน้ำหนักที่เล็กลง");
- return {text:"สองครั้งฝึกล่าสุดคุณยืนยันว่าคุมท่าได้ครบและมีแรงเหลือ ถ้าไหววันนี้ ลอง "+load(next)+" ("+(type==="bar"?"รวมบาร์":"ต่อลูก")+") ถ้าฟอร์มเปลี่ยนให้ลดลง",previous,next}
+ return {text:"สองครั้งฝึกล่าสุดคุณทำครบ ไม่ได้แจ้งว่าเจ็บ และมีแรงเหลือ ถ้าไหววันนี้ ลอง "+load(next)+" ("+(type==="bar"?"รวมบาร์":"ต่อลูก")+") ถ้าฟอร์มเปลี่ยนให้ลดลง",previous,next}
 }
 
 // Exercise trends keep unilateral repetitions per side. A pair of dumbbells

@@ -1,7 +1,7 @@
 """Import a synthetic health file in a throwaway profile. No real health data is read."""
 from datetime import date,timedelta
 from pathlib import Path
-from helpers import known
+from helpers import TH, known
 from playwright.sync_api import sync_playwright,expect
 import json,os,time
 base=os.getenv("LAB_URL","http://127.0.0.1:5127/athlete-lab/")
@@ -25,15 +25,15 @@ def run(engine,width):
  if engine.name=="chromium":p.add_init_script(path="node_modules/axe-core/axe.min.js")
  click=lambda k:p.locator(f'[data-do="{k}"]').first.click()
  health=p.locator("#health")
- known(p); p.goto(base,wait_until="networkidle",timeout=90000)
- click("nav:4");expect(health).to_contain_text("โดยส่งไฟล์จากแอป")
- click("health")
+ known(p); p.goto(base + TH,wait_until="networkidle",timeout=90000)
+ click("nav:4");expect(health).to_have_count(0)
+ click("csv")
  for bad in [b"<HealthData/>",{**sample,"pulse":[dict(at=now,bpm=999)]},{**sample,"extra":1}]:
-  p.locator("#healthFile").set_input_files(upload(bad));expect(p.locator("#msg")).to_contain_text("ไฟล์ไม่ถูกต้อง")
+  p.locator("#csvFile").set_input_files(upload(bad));expect(p.locator("#msg")).to_contain_text("ไฟล์ไม่ถูกต้อง")
   expect(p.locator('[data-do="saveHealth"]')).to_have_count(0)
- p.locator("#healthFile").set_input_files(upload(sample))
+ p.locator("#csvFile").set_input_files(upload(sample))
  expect(p.locator("#preview")).to_contain_text("2 Workout · 4 ค่า BPM")
- expect(health).to_contain_text("โดยส่งไฟล์จากแอป")
+ expect(health).to_have_count(0)
  click("saveHealth");expect(health.locator("figure")).to_have_count(7)
  expect(health).to_contain_text("ไม่ใช่ค่าสด");expect(health.locator("img")).to_have_count(0)
  expect(health.locator("figure").nth(1).locator("circle")).to_have_count(5)
@@ -47,19 +47,19 @@ def run(engine,width):
  if engine.name=="chromium":
   found=p.evaluate("axe.run('#health',{runOnly:['wcag2a','wcag2aa']}).then(r=>r.violations.map(v=>v.id+v.nodes[0].html.slice(0,90)))");assert not found,found
  p.reload();click("nav:4");expect(health.locator("figure")).to_have_count(7)
- click("health");p.locator("#healthFile").set_input_files(upload(sample));click("saveHealth")
+ click("csv");p.locator("#csvFile").set_input_files(upload(sample));click("saveHealth")
  def saved():
   click("profile");click("data")
   with p.expect_download() as d:click("export")
   click("close");return json.loads(d.value.path().read_text())
  data=saved();assert len(data["pulse"])==4 and len(data["health"]["workouts"])==2 and len(data["health"]["metrics"]["rhr"]["days"])==30 and not data.get("weights")
  assert {x["source"] for x in data["pulse"]}=={"imported"} and data["profile"]["kg"] is None
- click("nav:4");click("health");click("dropHealth");expect(health).to_contain_text("โดยส่งไฟล์จากแอป")
+ click("nav:4");click("dropHealth");expect(health).to_have_count(0)
  data=saved();assert "health" not in data and len(data["pulse"])==4
  # Talk test and breathing during rest
  click("nav:0");click("day:0");click("start");click("begin");click("ready")
  for k,v in dict(reps=8,kg=2,rir=3).items():p.locator("#"+k).fill(str(v))
- p.locator("#setForm button").click();expect(p.locator("h1")).to_have_text("Rest")
+ p.locator("[form=setForm]").click();expect(p.locator("h1")).to_have_text("Rest")
  expect(p.locator("#breathCue")).to_have_text("หายใจเข้า",timeout=11000);expect(p.locator("#breathCue")).to_have_text("ผ่อนลมออก",timeout=11000)
  seconds=lambda:sum(int(v)*n for v,n in zip(p.locator("#partTime").text_content().split(":"),(60,1)))
  before=seconds();click("restTalk:medium");assert before-3<=seconds()<=before

@@ -3,7 +3,7 @@ import json, os, re
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from helpers import known
+from helpers import TH, known
 from tempfile import TemporaryDirectory
 from threading import Thread
 from playwright.sync_api import sync_playwright, expect
@@ -29,7 +29,7 @@ with TemporaryDirectory() as root, sync_playwright() as pw:
         p.on("pageerror", lambda e: errors.append(str(e)))
         click = lambda key: p.locator(f'[data-do="{key}"]:visible').first.click()
         snap = lambda name: p.wait_for_timeout(500) or p.screenshot(path=shots / f"launch-{engine.name}-{name}.png")
-        known(p); p.goto(base, wait_until="networkidle")
+        known(p); p.goto(base + TH, wait_until="networkidle")
         expect(p.locator(".connection")).to_contain_text("ออฟไลน์ได้", timeout=60000)
         first = sum(sent.values()) / 1e6
         twice = [k for k in sent if sent[k] > 1.5 * (Path("docs") / (k.split("/athlete-lab/")[-1] or "index.html")).stat().st_size]

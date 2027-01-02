@@ -1,7 +1,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {fresh,shift,validate} from "../src/store.js";
-import {review,bodyWeights,target,isAdult,showBulk} from "../src/bulk.js";
+import {review,bodyWeights,target,isAdult,showBulk,estimate,withAim,aim} from "../src/bulk.js";
 import {planned,mealValue,consumedToday} from "../src/food.js";
 import {aroundSet,samplesBetween,summarizePulse,addCycle} from "../src/sensors.js";
 import {makeCounter} from "../src/pose.js";
@@ -24,10 +24,27 @@ test('no assumed age, mass or calorie target. Optional adult confirmation and ma
  assert.equal(p.kg,null); assert.equal(p.age,null);
  assert.equal(target(p),null); assert.equal(isAdult(p),false);
  p.planBase=2600;assert.equal(target(p),null);
- p.adult=true; assert.deepEqual(target(p),{base:2600,added:260,kcal:2860});
+ p.adult=true;p.bulk=true; assert.deepEqual(target(p),{base:2600,added:260,kcal:2860,protein:null,guess:false,light:false});
  p.age=17; assert.equal(target(p),null);assert.ok(!showBulk(p));
  p.age=18;p.surplus=5;assert.equal(target(p).kcal,2730);
- p.bulk=false;assert.equal(target(p),null)
+ p.bulk=false;assert.equal(target(p).kcal,2600)
+})
+test('daily targets follow the goal, stay above resting energy and never cut someone already light',()=>{
+ const p={...fresh().profile,kg:80,height:180,age:30,sex:"m",days:3};
+ assert.equal(estimate(p),2580); // (800 + 1125 - 150 + 5) x 1.45
+ assert.deepEqual([target(p).kcal,target(p).protein],[2580,128]);
+ const bulk=target(withAim(p,"bulk")),cut=target(withAim(p,"cut"));
+ assert.deepEqual([bulk.kcal,bulk.protein,cut.kcal,cut.protein],[2838,144,2193,160]);
+ for(const sex of ["f","m",undefined])for(const kg of [45,60,90,160])for(const height of [150,175,200])for(const age of [18,45,80]){
+  const body={...withAim(p,"cut"),sex,kg,height,age},t=target(body),rest=10*kg+6.25*height-5*age+({m:5,f:-161}[sex]??-78);
+  assert.ok(t.kcal>=Math.min(t.base,Math.max(rest,1200))-1&&t.added<=0,JSON.stringify(body));
+  if(kg/(height/100)**2<18.5)assert.ok(t.added===0&&t.light);
+  assert.ok(t.protein<=2*27*(height/100)**2+1);
+ }
+ assert.equal(target({...p,age:17}),null);
+ for(const way of ["bulk","cut","keep"])assert.equal(aim(withAim(p,way)),way);
+ // Changing the food goal keeps the court day of an older plan.
+ assert.equal(withAim({place:"gym"},"cut").cardio,"ball");
 })
 test('stable 14-day intake estimate is optional. Reject incomplete food records, weight drift and stale weights',()=>{
  let d=fresh(),today='2026-02-15';
@@ -52,7 +69,7 @@ test('stable 14-day intake estimate is optional. Reject incomplete food records,
 })
 test('import rejects false calorie fields, camera payloads and out-of-range weight or surplus',()=>{
  const date="2026-02-01";
- for(const entry of [{boost:7,portions:1},{boost:0,portions:0},{labelKcal:20,labelProtein:40},{id:0,photo:'jpeg'},{labelKcal:1,labelProtein:0,boost:2}]){
+ for(const entry of [{boost:14,portions:1},{boost:0,portions:0},{labelKcal:20,labelProtein:40},{id:0,photo:'jpeg'},{labelKcal:1,labelProtein:0,boost:2}]){
   const d=fresh();d.meals.push({date,...entry});assert.throws(()=>validate(d));
  }
  for(const profile of [{surplus:60},{planBase:-5},{adult:'true'}]){

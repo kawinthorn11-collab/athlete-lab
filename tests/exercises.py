@@ -2,7 +2,7 @@
 
 from playwright.sync_api import sync_playwright, expect
 from os import getenv
-from helpers import known
+from helpers import TH, known
 from pathlib import Path
 from json import loads
 
@@ -25,7 +25,7 @@ with sync_playwright() as pw:
     )
     errors = []
     p.on("pageerror", lambda e: errors.append(str(e)))
-    known(p); p.goto(base, wait_until="networkidle", timeout=90000)
+    known(p); p.goto(base + TH, wait_until="networkidle", timeout=90000)
     expect(p.locator(".connection")).to_contain_text("ออฟไลน์ได้", timeout=90000)
 
     def click(key):

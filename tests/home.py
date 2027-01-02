@@ -2,7 +2,7 @@
 
 from playwright.sync_api import sync_playwright, expect
 from os import getenv
-from helpers import known
+from helpers import TH, known
 from pathlib import Path
 import json
 
@@ -29,7 +29,7 @@ with sync_playwright() as pw:
                 else None
             ),
         )
-        known(p); p.goto(base, wait_until="networkidle", timeout=90000)
+        known(p); p.goto(base + TH, wait_until="networkidle", timeout=90000)
 
         def click(act):
             p.locator('[data-do="' + act + '"]').first.click()
@@ -63,8 +63,9 @@ with sync_playwright() as pw:
                 ("kg", "0" if i in [2, 3] else "2"),
                 ("rir", "3"),
             ]:
-                p.locator("#" + field).fill(value)
-            p.locator("#setForm button").click()
+                if p.locator("#" + field).is_visible():  # Bodyweight moves ask for no weight.
+                    p.locator("#" + field).fill(value)
+            p.locator("[form=setForm]").click()
             if i < 4:
                 expect(p.locator("h1")).to_have_text("Rest")
                 click("next")

@@ -22,17 +22,17 @@ with TemporaryDirectory() as root, sync_playwright() as pw:
     server = ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=root))
     Thread(target=server.serve_forever, daemon=True).start()
     base = f"http://127.0.0.1:{server.server_port}/athlete-lab/"
-    for engine, page, size in ((pw.webkit, "", (390, 844)), (pw.chromium, "en.html", (1280, 800))):
+    for engine, page, size in ((pw.webkit, "app-th.html", (390, 844)), (pw.chromium, "app.html", (1280, 800))):
         b = engine.launch(); errors = []; asked = []
-        c = b.new_context(locale="en-US" if page else "th-TH", viewport=dict(width=size[0], height=size[1]), accept_downloads=True); p = c.new_page(); known(p)
+        c = b.new_context(locale="th-TH" if page else "en-US", viewport=dict(width=size[0], height=size[1]), accept_downloads=True); p = c.new_page(); known(p)
         p.on("pageerror", lambda e: errors.append(str(e)))
         click = lambda key: p.locator(f'{"dialog " if p.locator("dialog[open]").count() else ""}[data-do="{key}"]:visible').first.click()
         p.goto(base + page); click("day:0"); click("start"); click("begin"); click("ready")
-        for turn in range(8):
+        for turn in range(12):
             p.wait_for_selector("#setForm")
             p.locator("#reps").fill(str((12, 10, 8)[turn % 3])); p.locator("#rir").fill("3")
-            if not p.locator("#kg").input_value(): p.locator("#kg").fill("7")
-            p.locator("#setForm .primary").click(); click("next")
+            if p.locator("#kg").is_visible(): p.locator("#kg").fill("7")
+            p.locator("[form=setForm]").click(); click("next")
         p.wait_for_selector("#setForm")
         if p.locator('[data-do="finish"]:visible').count(): click("finish")
         click("complete"); expect(p.locator("main")).to_contain_text("Session recap")

@@ -14,6 +14,11 @@ class Quiet(SimpleHTTPRequestHandler):
     def log_message(self, *args):
         pass
 
+    def translate_path(self, path):
+        # Real hosts answer /app with app.html.
+        found = super().translate_path(path)
+        return found + ".html" if not Path(found).exists() and Path(found + ".html").exists() else found
+
 
 with TemporaryDirectory() as root, sync_playwright() as pw:
     d = Path(root)
@@ -49,7 +54,7 @@ with TemporaryDirectory() as root, sync_playwright() as pw:
         p.locator("#reps").fill("7")
         p.locator("#kg").fill("2")
         p.locator("#rir").fill("3")
-        p.locator("#setForm button").click()
+        p.locator("#setForm button").last.click()
         expect(p.locator("h1")).to_have_text("Rest")
         click("pause")
         expect(p.locator("h1")).to_have_text("Paused")
@@ -70,6 +75,7 @@ with TemporaryDirectory() as root, sync_playwright() as pw:
         # A page opened in the same instant can hang in Chromium while the workers swap (7 of 40 runs).
         p.wait_for_timeout(1500)
         known(p); p.goto(url, wait_until="domcontentloaded", timeout=65000)
+        p.wait_for_url("**/app-th")  # Sent on from the old address. The first release was Thai only, so an old log opens in Thai.
         expect(p.locator("h1")).to_have_text("Paused")
         click("voice")
         expect(p.locator("#chosen")).to_have_value("studio-us")
@@ -78,7 +84,7 @@ with TemporaryDirectory() as root, sync_playwright() as pw:
         expect(p.locator("h1")).to_have_text("Rest")
         expect(p.locator("main")).to_contain_text("บันทึกแล้ว 1 เซ็ต")
         click("next")
-        expect(p.locator("main")).to_contain_text("เซ็ต 2 / 2")
+        expect(p.locator("main")).to_contain_text("เซ็ต 2 / 3")
         caches = p.evaluate("async()=>await caches.keys()")
         assert (
             len(caches) == 1

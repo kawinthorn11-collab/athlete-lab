@@ -2,7 +2,7 @@
 
 from playwright.sync_api import sync_playwright, expect
 from os import getenv
-from helpers import known
+from helpers import TH, known
 
 base = getenv("LAB_URL", "http://127.0.0.1:5127/athlete-lab/")
 assert base in {
@@ -23,7 +23,7 @@ with sync_playwright() as pw:
         def start():
             p = c.new_page()
             p.on("pageerror", lambda e: errors.append(str(e)))
-            known(p); p.goto(base, wait_until="networkidle", timeout=90000)
+            known(p); p.goto(base + TH, wait_until="networkidle", timeout=90000)
             expect(p.locator(".connection")).to_contain_text("ออฟไลน์ได้", timeout=90000)
             return p
 
@@ -31,8 +31,8 @@ with sync_playwright() as pw:
         click(a, "nav:1")
         click(a, "selectWeek:9")
         click(a, "planDay:5")
-        click(a, "cardio:C")
-        click(a, "beginCardio:C")  # first session: the safety notice comes first
+        click(a, "cardio:W")
+        click(a, "beginCardio:W")  # first session: the safety notice comes first
         expect(a.locator("#cardioTime")).to_be_visible()
         expect(a.locator("main")).to_contain_text("16–24 นาที")
         a.reload()

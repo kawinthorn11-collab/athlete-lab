@@ -4,7 +4,7 @@ No hardware camera, API key, or network upload is used.
 """
 from pathlib import Path
 from playwright.sync_api import sync_playwright,expect
-from helpers import keep_camera, known
+from helpers import TH, keep_camera, known
 import tempfile,subprocess,os,json,argparse
 base=os.getenv("LAB_URL","http://127.0.0.1:5127/athlete-lab/")
 assert base in ("http://127.0.0.1:5127/athlete-lab/","https://kawinthorn11-collab.github.io/athlete-lab/")
@@ -39,7 +39,7 @@ with tempfile.TemporaryDirectory() as folder,sync_playwright() as pw:
  p.add_init_script("""window.confirmTones=0;
  const original=OscillatorNode.prototype.start;
  OscillatorNode.prototype.start=function(){window.confirmTones++;return original.apply(this,arguments)}""")
- known(p); p.goto(base,wait_until="networkidle",timeout=90000)
+ known(p); p.goto(base + TH,wait_until="networkidle",timeout=90000)
  expect(p.locator(".connection")).to_contain_text("ออฟไลน์ได้",timeout=90000)
  keep_camera(p)
  c.set_offline(True)
@@ -48,7 +48,7 @@ with tempfile.TemporaryDirectory() as folder,sync_playwright() as pw:
     p.locator(f'[data-do="{key}"]').first.click()
  click("day:0");click("start");p.locator("#startCoach").check();click("begin");click("ready")
  click("scan:squat")
- expect(p.locator("#autoSave")).to_be_disabled()
+ p.locator("#scanKg").fill("");expect(p.locator("#autoSave")).to_be_disabled()
  p.locator("#scanKg").fill("2.5")
  expect(p.locator("#kg")).to_have_value("2.5")
  expect(p.locator("#autoSave")).to_be_enabled()
@@ -73,7 +73,7 @@ with tempfile.TemporaryDirectory() as folder,sync_playwright() as pw:
  assert p.evaluate("window.confirmTones") == 2
  expect(p.locator("main")).to_contain_text("2 รอบ")
  expect(p.locator("main .review li")).not_to_have_count(0)
- expect(p.locator(".credit")).to_contain_text("easymoneyawmsniper")
+ expect(p.locator(".credit")).to_contain_text("© 2027 Athlete Lab")
  assert p.evaluate("window.testVideo.readyState==='ended'")
  expect(p.locator('[data-do="editSet:0"]')).to_contain_text("2 ครั้ง")
  click("editSet:0")

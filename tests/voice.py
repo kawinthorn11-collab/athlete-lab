@@ -1,7 +1,7 @@
 """Exercise real browser audio, using only an empty, temporary app profile."""
 
 from pathlib import Path
-from helpers import known
+from helpers import TH, known
 from os import getenv
 from time import monotonic
 from playwright.sync_api import sync_playwright, expect
@@ -88,7 +88,7 @@ with sync_playwright() as pw:
             )
 
         print(engine.name, width, base, flush=True)
-        known(p); p.goto(base, wait_until="networkidle", timeout=90000)
+        known(p); p.goto(base + TH, wait_until="networkidle", timeout=90000)
         expect(get(".connection")).to_contain_text("ออฟไลน์ได้", timeout=90000)
         click("voice")
         expect(get("#chosen")).to_have_value("studio-us")

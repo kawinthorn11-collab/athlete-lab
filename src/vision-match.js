@@ -1,4 +1,4 @@
-// Jev observes only the illustrated reference library. Camera frames and files
+// AI observes only the illustrated reference library. Camera frames and files
 // never leave this tab. Static, normalized MobileNet vectors bridge these tasks.
 import {referenceVectors} from './reference-vectors.js'
 import {tags} from './reference-tags.js'
@@ -6,6 +6,7 @@ import {picture} from './gallery.js'
 import {analyze,tracks,scanGuide} from './pose.js'
 const extra={basil:7,soup:0,snack:23};
 const family={porridge:"ข้าวต้ม / โจ๊ก",rice:"ข้าวและกับข้าว",egg:"ข้าวและไข่",fish:"ปลาและข้าว",broth:"น้ำซุป",bread:"ขนมปัง",oats:"ธัญพืชหรือโยเกิร์ต",fruit:"ของว่าง / ผลไม้",other:"อื่น ๆ"};
+export const dishFamily=(i)=>tags["dish"+i]?.family[0];
 export const dishTag=(i)=>family[tags["dish"+i]?.family[0]]||"";
 export function hints(id){
   const ref=tags["dish"+id];
@@ -43,7 +44,7 @@ export async function recognize(source,canvas,kind,progress){
  let owned,img,model;
  try{
    if(typeof source==="string"){
-     if(!["squat","basil","soup","snack","rest","basketball","press"].includes(source))throw Error();
+     if(!["squat","basil","soup","snack","rest","basketball","press","upper"].includes(source))throw Error();
      img=await picture(source)
    }else{
      if(!source||!/^image\/(jpeg|png|webp|heic|heif)$/.test(source.type)||source.size>20000000||source.size<32)throw Error("decode");

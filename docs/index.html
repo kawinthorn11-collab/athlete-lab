@@ -1,234 +1,136 @@
 <!doctype html>
-<html lang="th">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta
-      name="viewport"
-      content="width=device-width,initial-scale=1,viewport-fit=cover"
-    />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <meta name="theme-color" content="#101211" />
     <meta name="referrer" content="no-referrer" />
-    <meta
-      http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' https://apis.google.com; frame-src https://athlete-lab-70987.firebaseapp.com; style-src 'self' 'unsafe-inline'; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; font-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'"
-    />
-    <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-title" content="Athlete Lab" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'" />
+    <title>Athlete Lab: 12-Week Strength Plan & On-Device AI Rep Counter</title>
+    <meta name="description" content="A 12-week strength plan with a camera that counts your reps on your own device. Works offline at the gym. No video is uploaded. Start Week 1 free, no card required." />
+    <link rel="canonical" href="https://athletelab.dev/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Athlete Lab" />
+    <meta property="og:title" content="12-Week Strength & On-Device AI Rep Counter" />
+    <meta property="og:description" content="100% private, works offline. Your camera counts reps on your own device. Start Week 1 free, no card required." />
+    <meta property="og:url" content="https://athletelab.dev/" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:image" content="https://athletelab.dev/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="An athlete in a deep squat with the joints the camera follows drawn on top" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="12-Week Strength & On-Device AI Rep Counter" />
+    <meta name="twitter:description" content="100% private, works offline. Start Week 1 free, no card required." />
+    <meta name="twitter:image" content="https://athletelab.dev/og-image.png" />
     <link rel="manifest" href="./app.webmanifest" />
     <link rel="apple-touch-icon" href="./icon-180.png" />
     <link rel="icon" href="./icon-192.png" />
-    <link
-      rel="preload"
-      href="./anton.woff2"
-      as="font"
-      type="font/woff2"
-      crossorigin
-    />
-    <link rel="stylesheet" href="./style.css" />
-    <meta name="description" content="สมุดฝึกส่วนตัว 12 สัปดาห์ ที่บ้านหรือฟิตเนส มีคลิปท่าและเสียงโค้ช ใช้ออฟไลน์ได้" />
-    <link rel="alternate" hreflang="th" href="https://athletelab.dev/" />
-    <link rel="alternate" hreflang="en" href="https://athletelab.dev/en.html" />
-    <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="Athlete Lab" />
-    <meta property="og:title" content="เลิกนับ แล้วเริ่มยก · Athlete Lab" />
-    <meta property="og:description" content="กล้องช่วยนับครั้ง 24 ท่า คลังท่า 84 ท่า แผนฝึก 12 สัปดาห์ และเสียงโค้ช ประวัติฝึกอยู่ในเครื่องคุณ" />
-    <meta property="og:url" content="https://athletelab.dev/" />
-    <meta property="og:locale" content="th_TH" />
-    <meta property="og:image" content="https://athletelab.dev/share-th.jpg" />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <title>Athlete Lab</title>
+    <link rel="preload" href="./anton.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="./landing.css" />
   </head>
   <body>
-    <svg width="0" height="0" aria-hidden="true" style="position: absolute">
-      <symbol id="i-activity" viewBox="0 0 24 24">  <path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2" />
-</symbol><symbol id="i-arrow-right" viewBox="0 0 24 24">  <path d="M5 12h14" />
-  <path d="m12 5 7 7-7 7" />
-</symbol><symbol id="i-arrow-up-right" viewBox="0 0 24 24">  <path d="M7 7h10v10" />
-  <path d="M7 17 17 7" />
-</symbol><symbol id="i-biceps-flexed" viewBox="0 0 24 24">  <path d="M12.409 13.017A5 5 0 0 1 22 15c0 3.866-4 7-9 7-4.077 0-8.153-.82-10.371-2.462-.426-.316-.631-.832-.62-1.362C2.118 12.723 2.627 2 10 2a3 3 0 0 1 3 3 2 2 0 0 1-2 2c-1.105 0-1.64-.444-2-1" />
-  <path d="M15 14a5 5 0 0 0-7.584 2" />
-  <path d="M9.964 6.825C8.019 7.977 9.5 13 8 15" />
-</symbol><symbol id="i-book-open" viewBox="0 0 24 24">  <path d="M12 5v16" />
-  <path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z" />
-</symbol><symbol id="i-calendar-days" viewBox="0 0 24 24">  <path d="M8 2v3" />
-  <path d="M16 2v3" />
-  <rect x="3" y="3" width="18" height="18" rx="2" />
-  <path d="M3 9h18" />
-  <path d="M8 13h.01" />
-  <path d="M12 13h.01" />
-  <path d="M16 13h.01" />
-  <path d="M8 17h.01" />
-  <path d="M12 17h.01" />
-  <path d="M16 17h.01" />
-</symbol><symbol id="i-calendar-range" viewBox="0 0 24 24">  <rect x="3" y="3" width="18" height="18" rx="2" />
-  <path d="M16 2v3" />
-  <path d="M3 9h18" />
-  <path d="M8 2v3" />
-  <path d="M17 13h-6" />
-  <path d="M13 17H7" />
-  <path d="M7 13h.01" />
-  <path d="M17 17h.01" />
-</symbol><symbol id="i-chart-no-axes-combined" viewBox="0 0 24 24">  <path d="M12 16v5" />
-  <path d="M16 14.639V21" />
-  <path d="M20 10.656V21" />
-  <path d="m22 3-8.646 8.646a.5.5 0 0 1-.708 0L9.354 8.354a.5.5 0 0 0-.707 0L2 15" />
-  <path d="M4 18.463V21" />
-  <path d="M8 14.656V21" />
-</symbol><symbol id="i-check" viewBox="0 0 24 24">  <path d="M20 6 9 17l-5-5" />
-</symbol><symbol id="i-chevron-down" viewBox="0 0 24 24">  <path d="m6 9 6 6 6-6" />
-</symbol><symbol id="i-chevron-left" viewBox="0 0 24 24">  <path d="m15 18-6-6 6-6" />
-</symbol><symbol id="i-chevron-right" viewBox="0 0 24 24">  <path d="m9 18 6-6-6-6" />
-</symbol><symbol id="i-circle-check" viewBox="0 0 24 24">  <circle cx="12" cy="12" r="10" />
-  <path d="m16 9-5.5 5.5L8 12" />
-</symbol><symbol id="i-circle-help" viewBox="0 0 24 24">  <circle cx="12" cy="12" r="10" />
-  <path d="M9 9.5a3 2.5 0 0 1 6 0c0 2-2 2-3 3.5" />
-  <path d="M12 17h.01" />
-</symbol><symbol id="i-clock-3" viewBox="0 0 24 24">  <circle cx="12" cy="12" r="10" />
-  <path d="M12 6v6h4" />
-</symbol><symbol id="i-dumbbell" viewBox="0 0 24 24">  <path d="M17.596 12.768a2 2 0 1 0 2.829-2.829l-1.768-1.767a2 2 0 0 0 2.828-2.829l-2.828-2.828a2 2 0 0 0-2.829 2.828l-1.767-1.768a2 2 0 1 0-2.829 2.829z" />
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="wrap">
+      <a class="brand" href="./" aria-label="Athlete Lab home"><svg aria-hidden="true" viewBox="0 0 44 32" fill="currentColor"><path d="M0 30 14 2h10L10 30zm15 0L29 2h10L25 30zm15 0 9-18 5 10-4 8z" /></svg>ATHLETE LAB</a>
+      <nav aria-label="Main">
+        <a href="#features">Features</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a>
+      </nav>
+      <a class="button small" id="start" data-app href="./app">Start free</a>
+      <a class="button small" id="open" href="./app" hidden>Open App</a>
+    </header>
+    <main id="main">
+      <section class="hero">
+        <img class="athlete" src="./welcome.webp" width="1536" height="1024" alt="An athlete in a deep goblet squat with tracking lines drawn over the shoulders, hips, knees and ankles" fetchpriority="high" />
+        <div class="wrap">
+          <h1>12-Week Strength & On-Device AI Rep Counter <span>100% Private, Works Offline</span></h1>
+          <p>Follow the plan, prop up your phone, and lift. The camera counts your reps, and the video never leaves your device.</p>
+          <div class="actions">
+            <a class="button" href="./app">Start Week 1 Free (No Card Required)</a>
+            <a class="button quiet" href="#pricing">View Pricing</a>
+          </div>
+        </div>
+      </section>
+
+      <section class="wrap pillars" id="features" aria-label="What you get">
+        <div><svg class="icon" aria-hidden="true"><use href="#i-scan-line" /></svg><h2>On-Device AI Vision</h2><p>Automatic counting for 24 moves. Zero cloud uploads: frames are read on your device and thrown away.</p></div>
+        <div><svg class="icon" aria-hidden="true"><use href="#i-dumbbell" /></svg><h2>Offline-First Gym PWA</h2><p>Install it from the browser. Your plan, timer and log keep working in a basement with no signal.</p></div>
+        <div><svg class="icon" aria-hidden="true"><use href="#i-volume-2" /></svg><h2>84 Guided Moves + Voice Coach</h2><p>See the start and finish of every move and hear the cues in English while your hands are busy.</p></div>
+        <div><svg class="icon" aria-hidden="true"><use href="#i-utensils" /></svg><h2>Macro-First Nutrition</h2><p>Daily calorie and protein targets for a bulk, a cut or maintenance, with 28 high-protein meals.</p></div>
+      </section>
+
+      <section class="wrap show camera">
+        <figure><img src="./landing/camera.webp" width="1280" height="800" loading="lazy" alt="Camera view of a squat with the tracked joints drawn over the lifter" /><figcaption>Tracking lines from the app over a demonstration clip made with AI.</figcaption></figure>
+        <div><h2>Stop counting. Start lifting.</h2><p>Put your phone where it can see you from head to feet. Lines follow your joints, and each full rep is counted. You check the number before it goes in your log.</p><p>It counts reps and watches range. It does not diagnose your form, and busy rooms can confuse it.</p></div>
+      </section>
+
+      <section class="wrap show phones">
+        <div><h2>One tap between you and the rest timer</h2><p>Reps, weight and effort are filled in from last time. Nudge them with a thumb, log the set, and the rest clock starts. Pounds or kilograms, whichever your gym uses.</p><p>Machine taken? Swap the move for one that fits the equipment in front of you.</p></div>
+        <div class="pair"><img src="./landing/set.webp" width="780" height="1688" loading="lazy" alt="Workout screen: goblet squat, set 1 of 3, with large plus and minus buttons for reps, weight and effort" /><img src="./landing/swap.webp" width="780" height="1688" loading="lazy" alt="Swap exercise screen listing alternatives by dumbbell, bodyweight and barbell" /></div>
+      </section>
+
+      <section class="wrap show phones flip">
+        <div class="pair"><img src="./landing/food.webp" width="780" height="1688" loading="lazy" alt="Food screen with today's calories and protein measured against the daily target" /><img src="./landing/home.webp" width="780" height="1688" loading="lazy" alt="Home screen showing week 1, today's full body workout and a start button" /></div>
+        <div><h2>A plan that fits your week</h2><p>Train three or four days, at the gym or at home. Pick walking, running, basketball, cycling or mobility for the days in between.</p><p>Food targets are estimates from your own details. Snap a meal for a rough calorie range, or copy the numbers from a label.</p></div>
+      </section>
+
+      <section class="wrap pricing" id="pricing">
+        <h2>Pricing</h2>
+        <p class="lead" data-soon>Pro is not on sale yet. Until it opens, every feature is free and there is nothing to buy. These are the prices it will launch with.</p>
+        <p class="lead" data-selling hidden>Start free. Upgrade inside the app when you want all 12 weeks.</p>
+        <div class="plans">
+          <div class="plan">
+            <h3>Free</h3><p class="price">$0</p>
+            <ul><li>All of Week 1</li><li>Core move library and set logging</li><li>3 AI camera sets</li><li>3 meal or photo scans a week</li><li>1-day meal preview</li><li>Export your data as a file</li></ul>
+            <a class="button quiet" href="./app">Start Week 1 Free</a>
+          </div>
+          <div class="plan pro">
+            <h3>Pro</h3>
+            <dl>
+              <div><dt>Monthly</dt><dd>$9.99<small>/mo</small></dd></div>
+              <div><dt>Yearly <em>Save 50%</em></dt><dd>$59<small>/yr</small></dd></div>
+              <div><dt>Lifetime <em>Launch offer</em></dt><dd>$119<small> once</small></dd></div>
+            </dl>
+            <ul><li>All 12 weeks</li><li>All 84 moves and quick swaps</li><li>Unlimited camera sets and meal scans</li><li>7-day meal plans, Global and Thai</li><li>Cloud Sync between devices</li><li>12-week progress charts</li></ul>
+            <a class="button" href="./app#pro" data-selling hidden>Upgrade in the app</a>
+            <p class="soon" data-soon>Opening soon</p>
+          </div>
+        </div>
+        <p class="promise"><strong>14-day money-back guarantee.</strong> Not for you? Email us within 14 days of buying and get a full refund. <a href="./refund.html">Refund policy</a></p>
+      </section>
+
+      <section class="wrap faq" id="faq">
+        <h2>Questions</h2>
+        <details><summary>Does my camera video go anywhere?</summary><p>No. The model runs on your device, no video is recorded, and no photos or videos are uploaded. That does not change if you later turn on Cloud Sync, which covers your log and never your photos.</p></details>
+        <details><summary>Does it really work without internet?</summary><p>Yes. Open the app once while you are online and it is stored on your device. The camera counter is a separate 23 MB download the first time you use it, then it works offline too.</p></details>
+        <details><summary>How do I install it on iPhone or iPad?</summary><p>Open the app in Safari, tap Share, then Add to Home Screen. Start it from the new icon.</p></details>
+        <details><summary>How do I install it on Android?</summary><p>Open the app in Chrome, open the menu, and tap Add to Home screen or Install app.</p></details>
+        <details><summary>How do billing and cancellation work?</summary><p>Payments will be handled by Lemon Squeezy, which sells Pro on our behalf and sends the receipt. Plans renew until you cancel. Cancel in the app under Manage Billing and you keep Pro until the end of the period you paid for. Lifetime is a single payment.</p></details>
+        <details><summary>I'm new to lifting. Is this for me?</summary><p>Yes. Choose Starter for one or two sets per move. If you have a heart condition, an injury, are pregnant, or have not trained in a long time, talk to a doctor first. Stop if something hurts.</p></details>
+      </section>
+
+      <section class="close">
+        <div class="wrap"><h2>Week 1 starts when you do</h2><a class="button" href="./app">Start Week 1 Free (No Card Required)</a></div>
+      </section>
+    </main>
+    <footer class="wrap">© 2027 Athlete Lab <a href="./privacy.html">Privacy</a> <a href="./terms.html">Terms</a> <a href="./refund.html">Refund</a> <a href="mailto:support@athletelab.dev">Support</a></footer>
+    <svg width="0" height="0" aria-hidden="true" class="sprite"><symbol id="i-dumbbell" viewBox="0 0 24 24">  <path d="M17.596 12.768a2 2 0 1 0 2.829-2.829l-1.768-1.767a2 2 0 0 0 2.828-2.829l-2.828-2.828a2 2 0 0 0-2.829 2.828l-1.767-1.768a2 2 0 1 0-2.829 2.829z" />
   <path d="m2.5 21.5 1.4-1.4" />
   <path d="m20.1 3.9 1.4-1.4" />
   <path d="M5.343 21.485a2 2 0 1 0 2.829-2.828l1.767 1.768a2 2 0 1 0 2.829-2.829l-6.364-6.364a2 2 0 1 0-2.829 2.829l1.768 1.767a2 2 0 0 0-2.828 2.829z" />
   <path d="m9.6 14.4 4.8-4.8" />
-</symbol><symbol id="i-footprints" viewBox="0 0 24 24">  <path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0" />
-  <path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0" />
-  <path d="M16 17h4" />
-  <path d="M4 13h4" />
-</symbol><symbol id="i-heart-pulse" viewBox="0 0 24 24">  <path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5" />
-  <path d="M3.22 13H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27" />
-</symbol><symbol id="i-history" viewBox="0 0 24 24">  <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
-  <path d="M3 3v5h5" />
-  <path d="M12 7v5l4 2" />
-</symbol><symbol id="i-house" viewBox="0 0 24 24">  <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" />
-  <path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-</symbol><symbol id="i-layers-3" viewBox="0 0 24 24">  <path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z" />
-  <path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12" />
-  <path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17" />
-</symbol><symbol id="i-list-checks" viewBox="0 0 24 24">  <path d="M13 5h8" />
-  <path d="M13 12h8" />
-  <path d="M13 19h8" />
-  <path d="m3 17 2 2 4-4" />
-  <path d="m3 7 2 2 4-4" />
-</symbol><symbol id="i-lock-keyhole" viewBox="0 0 24 24">  <circle cx="12" cy="16" r="1" />
-  <rect x="3" y="10" width="18" height="12" rx="2" />
-  <path d="M7 10V7a5 5 0 0 1 10 0v3" />
-</symbol><symbol id="i-minus" viewBox="0 0 24 24">  <path d="M5 12h14" />
-</symbol><symbol id="i-move-right" viewBox="0 0 24 24">  <path d="m18 8 4 4-4 4" />
-  <path d="M2 12h20" />
-</symbol><symbol id="i-pause" viewBox="0 0 24 24">  <rect x="14" y="3" width="5" height="18" rx="1" />
-  <rect x="5" y="3" width="5" height="18" rx="1" />
-</symbol><symbol id="i-play" viewBox="0 0 24 24">  <path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" />
-</symbol><symbol id="i-plus" viewBox="0 0 24 24">  <path d="M5 12h14" />
-  <path d="M12 5v14" />
 </symbol><symbol id="i-scan-line" viewBox="0 0 24 24">  <path d="M3 7V5a2 2 0 0 1 2-2h2" />
   <path d="M17 3h2a2 2 0 0 1 2 2v2" />
   <path d="M21 17v2a2 2 0 0 1-2 2h-2" />
   <path d="M7 21H5a2 2 0 0 1-2-2v-2" />
   <path d="M7 12h10" />
-</symbol><symbol id="i-settings-2" viewBox="0 0 24 24">  <path d="M14 17H5" />
-  <path d="M19 7h-9" />
-  <circle cx="17" cy="17" r="3" />
-  <circle cx="7" cy="7" r="3" />
-</symbol><symbol id="i-shield-check" viewBox="0 0 24 24">  <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
-  <path d="m9 12 2 2 4-4" />
-</symbol><symbol id="i-skip-forward" viewBox="0 0 24 24">  <path d="M21 4v16" />
-  <path d="M6.029 4.285A2 2 0 0 0 3 6v12a2 2 0 0 0 3.029 1.715l9.997-5.998a2 2 0 0 0 .003-3.432z" />
-</symbol><symbol id="i-sliders-horizontal" viewBox="0 0 24 24">  <path d="M10 5H3" />
-  <path d="M12 19H3" />
-  <path d="M14 3v4" />
-  <path d="M16 17v4" />
-  <path d="M21 12h-9" />
-  <path d="M21 19h-5" />
-  <path d="M21 5h-7" />
-  <path d="M8 10v4" />
-  <path d="M8 12H3" />
-</symbol><symbol id="i-timer" viewBox="0 0 24 24">  <line x1="10" x2="14" y1="2" y2="2" />
-  <line x1="12" x2="15" y1="14" y2="11" />
-  <circle cx="12" cy="14" r="8" />
-</symbol><symbol id="i-user-round" viewBox="0 0 24 24">  <circle cx="12" cy="8" r="5" />
-  <path d="M20 21a8 8 0 0 0-16 0" />
 </symbol><symbol id="i-utensils" viewBox="0 0 24 24">  <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2" />
   <path d="M7 2v20" />
   <path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2zm0 0v7" />
 </symbol><symbol id="i-volume-2" viewBox="0 0 24 24">  <path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z" />
   <path d="M16 9a5 5 0 0 1 0 6" />
   <path d="M19.364 18.364a9 9 0 0 0 0-12.728" />
-</symbol><symbol id="i-volume-x" viewBox="0 0 24 24">  <path d="M11 4.702a.7.7 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.7.7 0 0 0 11 19.298z" />
-  <path d="m16.5 14.5 5-5" />
-  <path d="m16.5 9.5 5 5" />
-</symbol><symbol id="i-x" viewBox="0 0 24 24">  <path d="M18 6 6 18" />
-  <path d="m6 6 12 12" />
-</symbol><symbol id="i-camera" viewBox="0 0 24 24">  <path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z" />
-  <circle cx="12" cy="13" r="3" />
-</symbol><symbol id="i-trash-2" viewBox="0 0 24 24">  <path d="M10 11v6" />
-  <path d="M14 11v6" />
-  <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
-  <path d="M3 6h18" />
-  <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-</symbol><symbol id="i-download" viewBox="0 0 24 24">  <path d="M12 15V3" />
-  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-  <path d="m7 10 5 5 5-5" />
-</symbol><symbol id="i-upload" viewBox="0 0 24 24">  <path d="M12 3v12" />
-  <path d="m17 8-5-5-5 5" />
-  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-</symbol><symbol id="i-refresh-cw" viewBox="0 0 24 24">  <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
-  <path d="M21 3v5h-5" />
-  <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
-  <path d="M8 16H3v5" />
-</symbol><symbol id="i-menu" viewBox="0 0 24 24">  <path d="M4 5h16" />
-  <path d="M4 12h16" />
-  <path d="M4 19h16" />
-</symbol><symbol id="i-notebook-text" viewBox="0 0 24 24">  <path d="M2 6h4" />
-  <path d="M2 10h4" />
-  <path d="M2 14h4" />
-  <path d="M2 18h4" />
-  <rect width="16" height="20" x="4" y="2" rx="2" />
-  <path d="M9.5 8h5" />
-  <path d="M9.5 12H16" />
-  <path d="M9.5 16H14" />
-</symbol><symbol id="i-flame" viewBox="0 0 24 24">  <path d="M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4" />
-</symbol><symbol id="i-target" viewBox="0 0 24 24">  <circle cx="12" cy="12" r="10" />
-  <circle cx="12" cy="12" r="6" />
-  <circle cx="12" cy="12" r="2" />
-</symbol><symbol id="i-info" viewBox="0 0 24 24">  <circle cx="12" cy="12" r="10" />
-  <path d="M12 16v-4" />
-  <path d="M12 8h.01" />
-</symbol><symbol id="i-arrow-left" viewBox="0 0 24 24">  <path d="m12 19-7-7 7-7" />
-  <path d="M19 12H5" />
-</symbol>
-    </svg>
-    <a class="skip" href="#main">ข้ามไปเนื้อหา</a>
-    <div id="scroll">
-      <header>
-        <div class="wrap">
-          <button
-            class="brand"
-            data-do="nav:0"
-            aria-label="Athlete Lab หน้าหลัก"
-          >
-            <svg aria-hidden="true" viewBox="0 0 44 32" fill="currentColor">
-              <path
-                d="M0 30 14 2h10L10 30zm15 0L29 2h10L25 30zm15 0 9-18 5 10-4 8z"
-              /></svg
-            >ATHLETE LAB
-          </button>
-          <div id="tools"></div>
-        </div>
-      </header>
-      <div id="danger" role="alert"></div>
-      <div id="update" class="wrap" hidden>
-        <button type="button" data-do="update" class="primary wide">มีรุ่นใหม่ · กดเพื่ออัปเดต</button>
-      </div>
-      <main id="main" class="wrap" tabindex="-1">
-        <p>กำลังเปิดสมุดฝึกในเครื่อง…</p>
-      </main>
-      <footer class="wrap credit">by <b>easymoneyawmsniper</b> · Kawinthorn<br><a href="./privacy.html">ความเป็นส่วนตัว · Privacy</a><a href="./terms.html">เงื่อนไขและความปลอดภัย · Terms</a></footer>
-    </div>
-    <nav aria-label="เมนูหลัก"></nav>
-    <dialog aria-labelledby="dialogTitle"></dialog>
-    <div id="notice" role="status"></div>
-    <script type="module" src="./app.js"></script>
+</symbol></svg>
+    <script type="module" src="./landing.js"></script>
   </body>
 </html>

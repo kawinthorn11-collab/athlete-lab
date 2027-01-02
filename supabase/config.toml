@@ -1,0 +1,13 @@
+project_id = "athlete-lab"
+
+[auth]
+site_url = "https://athletelab.dev/app"
+additional_redirect_urls = ["https://athletelab.dev/app", "https://athletelab.dev/app-th"]
+
+# Payment companies cannot sign in. The function checks their signature instead.
+[functions.lemonsqueezy-webhook]
+verify_jwt = false
+
+# The function checks the person's own token itself, which also works with Supabase's newer signing keys.
+[functions.delete-account]
+verify_jwt = false

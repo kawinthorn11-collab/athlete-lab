@@ -1,25 +1,21 @@
 import { extra } from "./extra-moves.js";
 import { more, moreAlternatives, moreBoth } from "./more-moves.js";
 export const phases = [
-  [
-    "Foundation",
-    "สร้างพื้นฐาน",
-    "เริ่มเบา ฝึกเต็มตัววันเว้นวัน เน้นแนวข้อและหายใจสม่ำเสมอ เดินสบาย 10–15 นาที เลี้ยงบอลอยู่กับที่ได้",
-    "เริ่มเบา ฝึกเต็มตัวเว้นวัน เน้นแนวข้อและหายใจสม่ำเสมอ วันเดินใช้เวลา 10–15 นาที",
-  ],
-  [
-    "Build",
-    "เพิ่มแรง",
-    "เมื่อทำครบโดยไม่เสียฟอร์มและฟื้นตัวดี ค่อยเพิ่มครั้งก่อนเพิ่มน้ำหนักทีละน้อย เดิน 15–20 นาที สลับเลี้ยงบอลช้า ๆ 1 นาที เดิน 2 นาที",
-    "เมื่อทำครบโดยไม่เสียฟอร์มและฟื้นตัวดี ค่อยเพิ่มครั้งก่อนเพิ่มน้ำหนักทีละน้อย วันเดินใช้เวลา 15–20 นาที",
-  ],
-  [
-    "Performance",
-    "ต่อยอด",
-    "รักษาแรงและคุณภาพท่า ฝึกเลี้ยงบอลเปลี่ยนทิศช้า ๆ หรือชู้ต 2 นาที เดิน 2 นาที รวม 16–24 นาที ไม่มีการสปรินต์เต็มแรง",
-    "รักษาแรงและคุณภาพท่า วันเดินใช้เวลา 16–24 นาที ในระดับที่ยังพูดเป็นประโยคได้",
-  ],
+  ["Foundation", "สร้างพื้นฐาน", "เริ่มเบา เน้นแนวข้อและหายใจสม่ำเสมอ"],
+  ["Build", "เพิ่มแรง", "เมื่อทำครบโดยไม่เสียฟอร์มและฟื้นตัวดี ค่อยเพิ่มครั้งก่อนเพิ่มน้ำหนักทีละน้อย"],
+  ["Performance", "ต่อยอด", "รักษาแรงและคุณภาพท่า"],
 ];
+// The chosen cardio: its day in the calendar, its name, and what to do in each phase.
+export const sports = {
+  walk: ["W", "เดินออกกำลัง", ["เดินสบาย 10–15 นาที", "เดิน 15–20 นาที", "เดิน 16–24 นาที ในระดับที่ยังพูดเป็นประโยคได้"]],
+  run: ["N", "วิ่ง", ["วิ่งเหยาะ 1 นาที สลับเดิน 2 นาที รวม 10–15 นาที", "วิ่งเหยาะ 2 นาที สลับเดิน 2 นาที รวม 15–20 นาที", "วิ่งเหยาะ 4 นาที สลับเดิน 1 นาที รวม 16–24 นาที"]],
+  ball: ["C", "บาส", ["เลี้ยงบอลอยู่กับที่สลับเดินสบาย รวม 10–15 นาที", "เลี้ยงบอลช้า ๆ 1 นาที สลับเดิน 2 นาที รวม 15–20 นาที", "เลี้ยงบอลเปลี่ยนทิศช้า ๆ หรือชู้ต 2 นาที สลับเดิน 2 นาที รวม 16–24 นาที ไม่มีการสปรินต์เต็มแรง"]],
+  cycle: ["Y", "ปั่นจักรยาน", ["ปั่นเบา 10–15 นาที ตั้งเบาะให้เข่ายังงอเล็กน้อยตอนเหยียดขา", "ปั่น 15–20 นาที เพิ่มแรงต้านทีละน้อย", "ปั่น 16–24 นาที ในระดับที่ยังพูดเป็นประโยคได้"]],
+  mobility: ["M", "เคลื่อนไหวเบา ๆ", ["ขยับข้อเท้า สะโพก หลังบน และไหล่ช้า ๆ รวม 10–15 นาที", "ทำวนท่าเคลื่อนไหวช้า ๆ รวม 15–20 นาที", "ทำวนท่าเคลื่อนไหวเต็มช่วงที่สบาย รวม 16–24 นาที"]],
+};
+// Plans made before this choice existed have none. Those without a goal, or with the old basketball goal, keep their court day.
+export const sportOf = (p) => p.cardio || (!p.goal || p.goal === "ball" ? "ball" : "walk");
+export const sportPlan = Object.fromEntries(Object.values(sports).map(([kind, , plan]) => [kind, plan]));
 export const days = ["จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์", "อาทิตย์"];
 export const titles = {
   Q:"Single drill",
@@ -29,6 +25,9 @@ export const titles = {
   L: "Lower Body",
   W: "Easy Walk",
   C: "Basketball",
+  N: "Easy Run",
+  Y: "Easy Ride",
+  M: "Mobility Flow",
   R: "Rest Day",
 };
 export const series = {
@@ -41,25 +40,32 @@ export function stage(w) {
   return Math.floor((w - 1) / 4);
 }
 export const goals = {
-  strong: ["แข็งแรงขึ้น", "เหมาะกับคนเพิ่งเริ่ม", "squat"],
-  muscle: ["เพิ่มกล้าม", "ฝึกเวท พร้อมเมนูเพิ่มมวล", "press"],
-  lean: ["คุมน้ำหนัก", "ฝึกเวท และเดินบ่อยขึ้น", "walk"],
-  ball: ["เล่นบาสดีขึ้น", "ฝึกเวท และซ้อมเลี้ยงบอล", "basketball"],
+  muscle: ["เพิ่มกล้าม (Bulk)", "ฝึกเวท พร้อมพลังงานส่วนเพิ่ม", "press"],
+  lean: ["ลดไขมัน (Cut)", "ฝึกเวท ขยับบ่อยขึ้น กินน้อยลงเล็กน้อย", "walk"],
+  maintain: ["คงน้ำหนัก / Recomp", "ฝึกเวท กินเท่าที่ใช้", "squat"],
+  // Chosen before the three above replaced them.
+  strong: ["แข็งแรงขึ้น"],
+  ball: ["เล่นบาสดีขึ้น"],
 };
-// Plans made before goals existed have none, and keep their basketball day.
-export const playsBall = (goal) => !goal || goal === "ball";
-export function week(w, split, { goal, first = 0 } = {}) {
+export const goalChoices = ["muscle", "lean", "maintain"];
+// Four days means upper and lower from the first week. The older switch began in week 5.
+export const fourDays = (w, { days, split }) => (days ? days === 4 : !!split && w > 4);
+export function week(w, p) {
+  const { first = 0 } = p;
   // A plan that began on another day than Monday runs its seven days from there.
-  if (first) return [...(w > 1 ? week(w - 1, split, { goal }).slice(-first) : Array(first).fill("R")), ...week(w, split, { goal }).slice(0, 7 - first)];
+  if (first) return [...(w > 1 ? week(w - 1, { ...p, first: 0 }).slice(-first) : Array(first).fill("R")), ...week(w, { ...p, first: 0 }).slice(0, 7 - first)];
   const mix = w % 2 ? ["A", "B"] : ["B", "A"],
-    last = playsBall(goal) && w % 4 ? "C" : "W";
-  if (split && w > 4) return ["U", "L", "W", "U", "L", last, "R"];
-  return [mix[0], "W", mix[1], goal === "lean" ? "W" : "R", mix[0], last, "R"];
+    sport = sports[sportOf(p)][0],
+    // Court and running days turn into a walk in the lighter weeks. Basketball stays on the weekend.
+    last = w % 4 === 0 && (sport === "C" || sport === "N") ? "W" : sport,
+    mid = sport === "C" ? "W" : last;
+  if (fourDays(w, p)) return ["U", "L", mid, "U", "L", last, "R"];
+  return [mix[0], mid, mix[1], p.goal === "lean" ? "W" : "R", mix[0], last, "R"];
 }
-export function dose(w, easy) {
+export function dose(w, easy, starter) {
   const deload = w % 4 === 0;
   return {
-    sets: easy ? 1 : deload ? (w === 4 ? 1 : 2) : w < 6 ? 2 : 3,
+    sets: easy ? 1 : (deload ? 2 : 3) - (starter ? 1 : 0),
     reps: easy ? "6–8" : w < 3 ? "8–10" : "8–12",
     rir: easy || deload || w <= 4 ? 3 : 2,
     rest: w <= 4 ? 75 : 90,
@@ -225,7 +231,7 @@ export const both = (id) => ["row", "split", "thigh", "squeeze", "lunge","latera
 export const gym = `<details><summary>ก่อนไปฟิตเนส</summary>
 <p>เช็กเวลาเปิดและวันหยุดของฟิตเนสก่อนเดินทาง แอปไม่มีข้อมูลส่วนนี้</p>
 <b>อุปกรณ์ที่แผนนี้ใช้ได้</b><p>ดัมบ์เบล ม้านั่งปรับระดับ บาร์เบล บาร์โหน และลู่วิ่งหรือพื้นที่เดิน ตรวจสภาพทุกชิ้นก่อนใช้</p>
-<b>ถ้าอุปกรณ์ไม่ครบ</b><p>เลือก Row แทนเครื่องดึง เดินบนพื้นแทนลู่ หรือซ้อมเท้าเบา ๆ โดยไม่ใช้ลูก</p>
+<b>ถ้าอุปกรณ์ไม่ครบ</b><p>เลือก Row แทนเครื่องดึง หรือเดินบนพื้นแทนลู่</p>
 <p>ถ้าไม่เคยใช้อุปกรณ์ชิ้นไหน ขอให้เจ้าหน้าที่สอนก่อน</p></details>`;
 export const stopInfo =
   "หยุดทันทีถ้าเจ็บ เวียนหัว เจ็บหน้าอก หรือหอบผิดปกติ ขอความช่วยเหลือฉุกเฉินเมื่อเจ็บหน้าอก หายใจลำบากมาก หรือใกล้หมดสติ";
@@ -365,6 +371,15 @@ export function alternatives(id, place, gear) {
 }
 export function available(k,place,gear){
  const equip=exercises[k][2];
- if(place==="gym")return !equip.includes("บาร์เบล")&&!equip.includes("บาร์โหน");
+ if(place==="gym")return true;
  return !equip.includes("ม้านั่ง") && Object.entries(equipment).every(([id,name])=>!equip.includes(name)||gear.includes(id))
+}
+
+export const gearOf = (id) => (exercises[id][2].includes("บาร์เบล") ? "bar" : exercises[id][2].includes("ดัมบ์เบล") ? "db" : "body");
+// The closest moves first, then others for the same main muscle, then those that share any muscle with it.
+export function swaps(id, place, gear) {
+  const muscles = (k) => exercises[k][1].split(" · "),
+    own = muscles(id),
+    others = Object.keys(exercises).filter((k) => k !== id && available(k, place, gear));
+  return [...new Set([...alternatives(id, place, gear), ...others.filter((k) => muscles(k)[0] === own[0]), ...others.filter((k) => muscles(k).some((m) => own.includes(m)))])];
 }

@@ -1,7 +1,7 @@
 """Observe real media events. This deliberately runs through a full rest, no seek."""
 import asyncio,time,os
 from pathlib import Path
-from helpers import SEEN
+from helpers import TH, SEEN
 from playwright.async_api import async_playwright,expect
 
 base=os.getenv("LAB_URL","http://127.0.0.1:5127/athlete-lab/")
@@ -31,7 +31,7 @@ async def check(engine,width,week):
     await p.locator('[data-do="'+act+'"]').first.click()
  async def cue(value,timeout=10000):
     await p.wait_for_function("id=>window.observed.some(o=>o.id===id)",arg=value,timeout=timeout)
- await p.add_init_script(SEEN);await p.goto(base,wait_until='networkidle',timeout=90000)
+ await p.add_init_script(SEEN);await p.goto(base + TH,wait_until='networkidle',timeout=90000)
  await expect(p.locator(".connection")).to_contain_text("ออฟไลน์ได้",timeout=90000)
  if engine.name=='chromium':await c.set_offline(True)
  await click('nav:1')
@@ -44,16 +44,21 @@ async def check(engine,width,week):
  await cue('warm')
  await click('ready')
  await cue('squat')
- for i in [1,2]:
+ for i in [1,2,3]:
     await p.locator("#reps").fill('8')
     await p.locator("#kg").fill('2')
     await p.locator("#rir").fill('3')
-    if i==2:await p.evaluate("observed=[]")
-    await p.locator('#setForm button').click()
+    if i==3:await p.evaluate("observed=[]")
+    await p.locator('[form=setForm]').click()
     await expect(p.locator('h1')).to_have_text('Rest')
     await cue('rest75' if week==1 else 'rest90')
-    if i==1:
+    if i==2:
       await cue('same')
+      await p.evaluate("observed=[]")  # Wait for this skip's own cue, not the one from the set before.
+      await click('next')
+      await cue('go')
+    if i==1:
+      await cue('again')
       await click('pause')
       await expect(p.locator('h1')).to_have_text('Paused')
       await click('pause')
